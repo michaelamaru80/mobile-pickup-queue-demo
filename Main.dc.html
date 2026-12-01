@@ -478,26 +478,13 @@ a{color:var(--color-text-brand-secondary)}a:hover{color:var(--color-text-brand-s
             <div style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Student ID {{mine.sid}}</div>
             <div style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">{{mine.mail}}</div>
             </sc-if>
-            <sc-if value="{{mine.guest}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Check a photo ID</div></sc-if>
+            <sc-if value="{{mine.guest}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">{{mine.gEmail}}</div><div style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Check a photo ID</div></sc-if>
             <div style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Lobby TV: {{mine.t}} · {{where.tv}}</div>
             <div style="display: flex; padding-top: 4px"><x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" icon-leading="{{ic.Announcement02}}" is-disabled="{{mine.annBusy}}" on-press="{{announce}}" style="margin-left: -12px">{{mine.annLabel}}</x-import></div>
           </div>
         </section>
 
-        <!-- Guest: find who they're picking up for (shared rules). Steps stay hidden until a student is added. -->
-        <sc-if value="{{mine.gNone}}" hint-placeholder-val="{{false}}">
-          <section aria-labelledby="g-who" style="flex-shrink: 0; border-radius: 12px; background: var(--color-bg-primary); box-shadow: 0 0 0 1px var(--color-border-secondary); padding: 16px; display: flex; flex-direction: column; gap: 12px">
-            <div>
-              <h2 id="g-who" style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--color-text-primary)">{{mine.gWho}}</h2>
-              <p style="margin: 2px 0 0; font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">{{mine.gWhoHint}}</p>
-            </div>
-            <div class="fullw" style="width: 100%"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="primary" size="lg" icon-leading="{{ic.SearchLg}}" is-disabled="{{f.offline}}" on-press="{{guest.open}}">Find a student</x-import></div>
-            <div class="fullw" style="width: 100%"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="secondary-destructive" size="lg" icon-leading="{{ic.Trash01}}" on-press="{{guest.remove}}">Remove from queue</x-import></div>
-          </section>
-        </sc-if>
-        <sc-if value="{{mine.gSome}}" hint-placeholder-val="{{false}}">
-          <div style="display: flex; margin: -4px 0"><x-import component-from-global-scope="UntitledUI.Button" color="link-color" size="lg" icon-leading="{{ic.Plus}}" on-press="{{guest.open}}">Add another student</x-import></div>
-        </sc-if>
+        <!-- Guests arrive matched by email (who added them in the app), so there's no Find a student step. -->
         <!-- the two steps, each its own card (like the web's Items and Identity) -->
         <div style="display: {{mine.stepsDisp}}; flex-direction: column; gap: 16px; flex-shrink: 0">
         <!-- step 1: pull packages (like the web: items first, identity gate at the end) -->
@@ -567,7 +554,7 @@ a{color:var(--color-text-brand-secondary)}a:hover{color:var(--color-text-brand-s
             </sc-if>
             <sc-if value="{{mine.idUnlocked}}" hint-placeholder-val="{{true}}">
             <div class="stepfull" style="display: flex; flex-direction: column; gap: 12px; margin-top: 6px">
-              <sc-if value="{{mine.canScanId}}" hint-placeholder-val="{{true}}"><div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="secondary" size="lg" icon-leading="{{ic.Scan}}" on-press="{{scanId}}">Scan ID</x-import></div></sc-if>
+              <sc-if value="{{mine.canScanId}}" hint-placeholder-val="{{true}}"><div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="secondary" size="lg" icon-leading="{{ic.Scan}}" on-press="{{scanId}}">{{mine.scanIdLabel}}</x-import></div></sc-if>
               <div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="secondary" size="lg" icon-leading="{{ic.Edit05}}" on-press="{{openSign}}">Collect signature</x-import></div>
             </div>
             <div class="stepfull" style="display: flex; justify-content: center; margin-bottom: -6px"><x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" on-press="{{openSkip}}">{{mine.skipLabel}}</x-import></div>
@@ -891,12 +878,17 @@ a{color:var(--color-text-brand-secondary)}a:hover{color:var(--color-text-brand-s
             </sc-for>
           </div>
           <sc-if value="{{ci.isGuest}}" hint-placeholder-val="{{false}}">
-            <div style="font-size: 14px; line-height: 20px; color: var(--color-text-tertiary)">For someone picking up who isn’t a student, like a parent or roommate. You’ll find who they’re picking up for when you serve them.</div>
+            <div style="font-size: 14px; line-height: 20px; color: var(--color-text-tertiary)">For someone picking up who isn’t a student, like a parent. Use the email the student added them with, or scan the QR code from their pickup email.</div>
             <div onFocus="{{kb.focusGf}}" onBlur="{{kb.blur}}">
-              <x-import component-from-global-scope="UntitledUI.Input" size="lg" label="First name" placeholder="Dana" auto-focus="{{true}}" value="{{ci.first}}" on-change="{{ci.setFirst}}"></x-import>
+              <x-import component-from-global-scope="UntitledUI.Input" size="lg" type="email" label="Email" placeholder="name@example.com" auto-focus="{{true}}" value="{{ci.first}}" on-change="{{ci.setFirst}}" is-invalid="{{ci.gBad}}" hint="{{ci.gHint}}"></x-import>
             </div>
-            <div onFocus="{{kb.focusGl}}" onBlur="{{kb.blur}}">
-              <x-import component-from-global-scope="UntitledUI.Input" size="lg" label="Last name" placeholder="Reyes" value="{{ci.last}}" on-change="{{ci.setLast}}"></x-import>
+            <div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="secondary" size="lg" icon-leading="{{ic.Scan}}" is-disabled="{{f.offline}}" on-press="{{ci.scanQr}}">Scan QR code</x-import></div>
+            <!-- Prototype only: test emails (quiet dev-tools row, like the kiosk). Never product UI. -->
+            <div class="proto-trigger" aria-label="Prototype test emails" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 11px; line-height: 16px; color: #535862; opacity: 0.55">
+              <span>Prototype test emails:</span>
+              <sc-for list="{{ci.tests}}" as="t" hint-placeholder-count="3">
+                <button type="button" class="proto-trigger" title="{{t.tip}}" onClick="{{t.go}}" style="min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer">{{t.label}}</button>
+              </sc-for>
             </div>
             <div class="um-sheet-footer"><div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="primary" size="lg" is-disabled="{{ci.guestBlocked}}" on-press="{{ci.checkInGuest}}">Check in guest</x-import></div></div>
           </sc-if>
@@ -1269,7 +1261,18 @@ a{color:var(--color-text-brand-secondary)}a:hover{color:var(--color-text-brand-s
         <button type="button" class="uu-btn" data-tip="Shows the alert for a package that belongs to another student." onClick="{{proto.seeWrong}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">Another student’s package</button>
         <button type="button" class="uu-btn" data-tip="Shows the alert for a tracking number that isn’t in Delivery CTRL." onClick="{{proto.seeUnknown}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">Label not in the system</button>
       </sc-if>
-      <sc-if value="{{proto.camId}}" hint-placeholder-val="{{false}}">
+      <sc-if value="{{proto.camIdGuest}}" hint-placeholder-val="{{false}}">
+        <span>Camera sees</span>
+        <button type="button" class="uu-btn" data-tip="The QR code from the pickup email of the guest being served." onClick="{{proto.seeId}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">{{proto.gQrLabel}}</button>
+        <button type="button" class="uu-btn" data-tip="A QR code for a different guest." onClick="{{proto.seeOtherQr}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">Another guest’s QR code</button>
+      </sc-if>
+      <sc-if value="{{proto.camGuestQr}}" hint-placeholder-val="{{false}}">
+        <span>Camera sees</span>
+        <button type="button" class="uu-btn" data-tip="Linda Ellis, added by Jordan Ellis. Checks her in at the end of the line." onClick="{{proto.qrLinda}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">Linda Ellis’s QR code</button>
+        <button type="button" class="uu-btn" data-tip="Maria Lopez is already in line (A111)." onClick="{{proto.qrMaria}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">Already in line (Maria)</button>
+        <button type="button" class="uu-btn" data-tip="A QR code that no student's pickup invite matches." onClick="{{proto.qrUnknown}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">QR code not recognized</button>
+      </sc-if>
+      <sc-if value="{{proto.camIdStudent}}" hint-placeholder-val="{{false}}">
         <span>Camera sees</span>
         <button type="button" class="uu-btn" data-tip="Scans the ID of the student being served, as proof of handover." onClick="{{proto.seeId}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">This student’s ID</button>
         <button type="button" class="uu-btn" data-tip="Scans an ID that isn’t this student’s." onClick="{{proto.seeOtherId}}" style="border: 1px solid #555; background: none; font: inherit; text-align: left; cursor: pointer">Another student’s ID</button>
@@ -1343,10 +1346,16 @@ class Component extends DCLogic {
         S('A108', 'Jordan Mitchell', '2040-662', 'Mail code MH-310', 6, 'Kiosk', [P('j1', 'Amazon', 'TBA318826601245', 'Large box', 'Floor', 'Oversize 2'), P('j2', 'UPS', '1Z4F892X0399018841', 'Small box', 'A', 'A2'), P('j3', 'FedEx', '773912558830', 'Medium box', 'A', 'A19'), P('j4', 'USPS', '9400111899229876543210', 'Large envelope', 'A', 'A21')]),
         S('A109', 'Alex Park', '2043-008', 'Mail code HH-317', 4, 'Kiosk', [O('Kevin O’Brien', P('a1', 'USPS', '9400111899227418529630', 'Large envelope', 'B', 'B9')), O('Kevin O’Brien', P('a2', 'Amazon', 'TBA318827418529', 'Medium box', 'B', 'B9')), O('Mei Lin', P('a3', 'Amazon', 'TBA318818529630', 'Medium box', 'B', 'B15'))], { self: false, for: [{ name: 'Kevin O’Brien', sid: '2045-007' }, { name: 'Mei Lin', sid: '2039-553' }] }),
         S('A110', 'Sofia Alvarez', '2041-219', 'Mail code MH-114', 2, 'Student app', [P('s1', 'Amazon', 'TBA318827700332', 'Medium box', 'B', 'B14'), P('s2', 'USPS', '9405511899561122334455', 'Padded mailer', 'C', 'C2')]),
-        // Guest (not in the system): typed first and last name at the kiosk. Their packages are sorted out at the window.
-        Object.assign(S('A111', 'Dana Reyes', null, null, 1, 'Kiosk', []), { guest: true })
+        // Guest (not a student): checked in at the kiosk with the email Jordan Ellis added her with in the app.
+        // The email says who she's picking up for, so Jordan's ready packages come with her (shared rules).
+        Object.assign(S('A111', 'Maria Lopez', null, null, 1, 'Kiosk', [Object.assign(P('je1', 'UPS', '1Z4F892X0355118240', 'Medium box', 'B', 'B11'), { owner: 'Jordan Ellis' }), Object.assign(P('je2', 'USPS', '9405511899563300118812', 'Padded mailer', 'A', 'A6'), { owner: 'Jordan Ellis' })], { self: false, for: [{ name: 'Jordan Ellis', sid: '2044-118' }] }), { guest: true, email: 'maria.lopez@gmail.com' })
       ],
-      // Students a guest can name at the window. auth = guests the student added as pickup people in the app.
+      // Guest pickup people, by the email a student added them with in the app (walk-up guest check-in looks them up here).
+      guestDir: {
+        'maria.lopez@gmail.com': { name: 'Maria Lopez', for: [{ name: 'Jordan Ellis', sid: '2044-118' }], pk: [Object.assign(P('je1', 'UPS', '1Z4F892X0355118240', 'Medium box', 'B', 'B11'), { owner: 'Jordan Ellis' }), Object.assign(P('je2', 'USPS', '9405511899563300118812', 'Padded mailer', 'A', 'A6'), { owner: 'Jordan Ellis' })] },
+        'linda.ellis@gmail.com': { name: 'Linda Ellis', for: [{ name: 'Jordan Ellis', sid: '2044-118' }], pk: [Object.assign(P('je1', 'UPS', '1Z4F892X0355118240', 'Medium box', 'B', 'B11'), { owner: 'Jordan Ellis' }), Object.assign(P('je2', 'USPS', '9405511899563300118812', 'Padded mailer', 'A', 'A6'), { owner: 'Jordan Ellis' })] }
+      },
+      // Old name-search model (no longer reachable: guests now arrive matched by email). Kept so nothing else breaks.
       guestPool: [
         { name: 'Nina Patel', sid: '2042-615', pr: 'her', auth: ['Dana Reyes'], pk: [P('n1', 'UPS', '1Z4F892X0366120045', 'Medium box', 'C', 'C9'), P('n2', 'USPS', '9405511899560044557788', 'Padded mailer', 'A', 'A11')] },
         { name: 'Theo Grant', sid: '2040-208', pr: 'his', auth: ['Dana Reyes'], pk: [P('tg1', 'Amazon', 'TBA318829904410', 'Small box', 'B', 'B6')] },
@@ -1374,13 +1383,15 @@ class Component extends DCLogic {
       ],
       nextNum: 112, gq: '', where: null, whereDraft: null, baseServed: 34,
       mine: null, screen: null, camMode: null, camAlert: null, camFlash: null, pd: null, iv: null, ivSheet: null, ivPhoto: false,
-      sheet: null, claim: null, busy: null, ciQ: '', ciMode: 'student', ciFirst: '', ciLast: '', skipNote: '', relOk: false, typeQ: '', typeBad: false,
+      sheet: null, claim: null, busy: null, ciQ: '', ciMode: 'student', ciFirst: '', ciLast: '', ciGErr: '', skipNote: '', relOk: false, typeQ: '', typeBad: false,
       sigD: '', toast: null, offline: false, partial: true, race: false, emptied: null,
       kb: null, kbShift: false, kbNum: false, zoom: null, camOpen: false, typeFor: null, printer: 'Back office', printerDown: false,
       annUntil: 0, protoOpen: false, picking: false, justDone: 0, moveFor: null, moveTo: null, waitMode: null, now: Date.now()
     };
   }
-  componentDidMount() { this._tick = setInterval(() => this.setState({ now: Date.now() }), 10000); }
+  componentDidMount() { this._tick = setInterval(() => this.setState({ now: Date.now() }), 10000); const k = this.startAt(); if (k) setTimeout(() => this.jump(k), 0); }
+  // Example boards open on a checkpoint: the start prop, or the board's own data-props when run standalone.
+  startAt() { if (this.props && this.props.start) return this.props.start; try { const e = document.querySelector('script[data-dc-script]'); return (JSON.parse(e.getAttribute('data-props') || '{}').start) || null; } catch (x) { return null; } }
   // Auto-anchor: when a step finishes, scroll the Serve screen to what's next.
   componentDidUpdate() {
     const m = this.state.mine;
@@ -1575,6 +1586,21 @@ class Component extends DCLogic {
     this.setState({ mine: Object.assign({}, m, { s, scanned: [], idAt: null, idTyped: false, sig: null }) });
     this.toast(name + ' removed. Item checks start over.', 'neutral');
   }
+  // Walk-up guest check-in: by the email a student added them with (typed, or from the QR code in their pickup email).
+  guestCheckIn(raw, fromQr) {
+    const c = this.state, email = String(raw || '').trim().toLowerCase();
+    if (!email || c.offline) return;
+    if (!fromQr && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { this.setState({ ciGErr: 'bad' }); return; }
+    const g = c.guestDir[email];
+    if (!g) { this.setState({ ciGErr: 'none' }); return; }
+    const inLine = c.queue.find((x) => x.email === email) || (c.mine && c.mine.s.email === email ? c.mine.s : null);
+    const back = { screen: null, camMode: null, camAlert: null, camFlash: null, protoOpen: false };
+    if (inLine) { this.kbClose(); this.setState(Object.assign(back, { sheet: 'checkin', ciMode: 'guest' })); this.toast(g.name + ' is already in line as ' + inLine.t, 'neutral'); return; }
+    const t = 'A' + c.nextNum;
+    this.kbClose();
+    this.setState(Object.assign(back, { queue: c.queue.concat([{ t, name: g.name, sid: null, mail: null, wait: 0, via: fromQr ? 'QR code scanned by you' : 'Checked in by you', pk: g.pk.map((x) => Object.assign({}, x)), px: { self: false, for: g.for.slice() }, guest: true, email }]), nextNum: c.nextNum + 1, sheet: null, ciQ: '', ciFirst: '', ciLast: '', ciGErr: '', ciMode: 'student', qTab: 'queue' }));
+    this.toast(t + ' · ' + g.name + ' checked in');
+  }
   guestOut() {
     const m = this.state.mine; if (!m) return;
     this.setState({ mine: null, screen: null, sheet: null, gq: '' });
@@ -1612,7 +1638,7 @@ class Component extends DCLogic {
     else if (k === 'done') { st = serving('A105', { scanned: all('A105'), idAt: this.clock() }); after = () => this.complete(); }
     else if (k === 'proxy') st = serving('A109');
     else if (k === 'guest') st = serving('A111');
-    else if (k === 'e_guest') { st = serving('A111'); Object.assign(st, { sheet: 'guest', gq: 'Mei' }); }
+    else if (k === 'e_guest') { Object.assign(st, { sheet: 'checkin', ciMode: 'guest', ciFirst: 'maria@gmail.com', ciGErr: 'none' }); }
     else if (k === 'release') { st = serving('A105', { scanned: take('A105').pk.slice(0, 2).map((p) => p.id) }); st.sheet = 'release'; st.relOk = false; }
     else if (k === 'move') Object.assign(st, { moveFor: 'up', moveTo: null });
     else if (k === 'checkin') Object.assign(st, { sheet: 'checkin', ciQ: '' });
@@ -1711,7 +1737,7 @@ class Component extends DCLogic {
     const rowsSrc = q ? sorted.filter(hit) : sorted.filter((x) => !upNext || x.t !== upNext.t);
     const rows = rowsSrc.map((x, i) => ({
       t: x.t, name: x.name, ini: this.ini(x.name), photo: photo(x.name), rule: rule(i), wait: x.wait + ' min', waitFg: x.wait >= 20 ? 'var(--color-text-error-primary)' : x.wait >= 15 ? 'var(--color-yellow-700)' : 'var(--color-text-secondary)',
-      pkShort: x.guest ? 'Packages sorted out at the window' : this.pkCount(x.pk.length) + ' · ' + this.shelves(x.pk), guest: !!x.guest,
+      pkShort: x.guest && !x.pk.length ? 'Packages sorted out at the window' : this.pkCount(x.pk.length) + ' · ' + this.shelves(x.pk), guest: !!x.guest,
       serve: () => this.serve(x)
     }));
     const list = {
@@ -1822,7 +1848,7 @@ class Component extends DCLogic {
       const items = sortedPk.map((p, i) => {
         const got = m.scanned.indexOf(p.id) >= 0;
         return Object.assign(this.pkGroup(m.s, sortedPk, i), {
-          grpRm: !!m.s.guest && !!p.owner, grpRemove: () => this.guestRemove(p.owner), grpRmLabel: 'Remove ' + (p.owner || ''),
+          grpRm: false, grpRemove: () => this.guestRemove(p.owner), grpRmLabel: 'Remove ' + (p.owner || ''),
           rule: rule(i), loc: (p.shelf === 'Floor' ? 'Floor · ' : 'Shelf ' + p.shelf + ' · ') + p.cell,
           desc: p.size + ' · ' + p.carrier + ' ••• ' + p.trk.slice(-4), short: p.carrier + ' ••• ' + p.trk.slice(-4),
           remove: () => {
@@ -1852,10 +1878,9 @@ class Component extends DCLogic {
       const enough = st.partial ? n > 0 : n === total;
       const cant = !(proofOk && enough);
       let hint = '';
-      if (m.s.guest && !total) hint = 'Find who ' + m.s.name.split(' ')[0] + ' is picking up for.';
-      else if (n === 0) hint = 'Scan at least one package to complete.';
+      if (n === 0) hint = 'Scan at least one package to complete.';
       else if (!enough) hint = 'Scan all ' + total + ' packages to complete. Partial pickup is off for this mailroom.';
-      else if (!proofOk && m.s.guest) hint = 'Check a photo ID and get a signature to complete.';
+      else if (!proofOk && m.s.guest) hint = 'Scan their QR code or get a signature to complete.';
       else if (!proofOk) hint = 'Scan their ID or get a signature to complete.';
       else if (n < total) hint = (total - n) + (total - n === 1 ? ' package stays' : ' packages stay') + ' ready for a later pickup.';
       const done1 = !!m.idAt, done2 = n === total, done3 = proofOk;
@@ -1872,21 +1897,21 @@ class Component extends DCLogic {
         t: m.s.t, name: m.s.name, ini: this.ini(m.s.name), sid: m.s.sid, mail: m.s.mail,
         guest: !!m.s.guest, notGuest: !m.s.guest, gNone: !!m.s.guest && !(m.s.px && m.s.px.for.length), gSome: !!m.s.guest && !!(m.s.px && m.s.px.for.length),
         gWho: 'Who is ' + m.s.name.split(' ')[0] + ' picking up for?', gWhoHint: 'Find the student they name. Only students who added ' + m.s.name.split(' ')[0] + ' in the app can be added.',
-        stepsDisp: m.s.guest && !(m.s.px && m.s.px.for.length) ? 'none' : 'flex', canScanId: !m.s.guest,
-        skipLabel: m.s.guest ? 'Can’t sign?' : 'Can’t sign or scan?',
-        lockText: m.s.guest ? 'Scan a package first. Then check a photo ID and have them sign.' : 'Scan a package first. Then scan their ID or have them sign.',
+        stepsDisp: 'flex', canScanId: true, scanIdLabel: m.s.guest ? 'Scan their QR code' : 'Scan ID', gEmail: m.s.email || '',
+        skipLabel: 'Can’t sign or scan?',
+        lockText: m.s.guest ? 'Scan a package first. Then scan their QR code or have them sign.' : 'Scan a package first. Then scan their ID or have them sign.',
         photo: photo(m.s.name), hasPhoto: !!photo(m.s.name), noPhoto: !photo(m.s.name), zoom: zoomOf(m.s.name, m.s.sid),
         progress: n + ' of ' + total + ' scanned' + (m.idAt || m.sig ? ' · ID confirmed' : ''),
         printed: !!m.printedAt, printedAt: m.printedAt, printedTo: m.printedTo, printLabel: m.printedAt ? 'Print again' : 'Print pick list', printAria: m.printedAt ? 'Print the pick list again' : 'Print pick list', printMb: m.printedAt ? '0px' : '-6px',
-        idHint: m.s.guest ? 'Check a photo ID, like a driver’s license. Then have them sign.' : photo(m.s.name) ? 'Compare their face with the photo above, then scan their ID or have them sign.' : 'No photo on file. Scan their ID, or check the photo on their card and have them sign.',
-        idDoneHint: photo(m.s.name) ? 'Compare their face with the photo above.' : 'No photo on file. Check the photo on their card.',
+        idHint: m.s.guest ? 'Scan the QR code from their email and check a photo ID, like a driver’s license. Or have them sign.' : photo(m.s.name) ? 'Compare their face with the photo above, then scan their ID or have them sign.' : 'No photo on file. Scan their ID, or check the photo on their card and have them sign.',
+        idDoneHint: m.s.guest ? 'Check their photo ID matches ' + m.s.name + '.' : photo(m.s.name) ? 'Compare their face with the photo above.' : 'No photo on file. Check the photo on their card.',
         timer: mins(Math.floor((now - m.startedAt) / 60000)),
         items, scanCount: n + ' of ' + total,
         moreToScan: n < total, allScanned: n === total, proofOk, proofNo: !proofOk,
         scanBtnLabel: n ? 'Scan more packages' : 'Scan packages', scanBtnColor: 'secondary',
         picked: !!st.picking, notPicked: !st.picking, relVis: st.picking ? 'hidden' : 'visible',
         pxOn: !!m.s.px, pxHeader: this.pxHeader(m.s),
-        idDone: done1, idTodo: !done1, idAt: m.idAt, idWord: m.idTyped ? 'ID typed' : 'ID scanned',
+        idDone: done1, idTodo: !done1, idAt: m.idAt, idWord: m.s.guest ? (m.idTyped ? 'Email typed' : 'QR code scanned') : m.idTyped ? 'ID typed' : 'ID scanned',
         proofById: done1, signed, skipped, proofTodo: !done1 && !m.sig, idLocked: n === 0, idUnlocked: n > 0,
         sigD: st.sigD, sigAt: m.sig && m.sig.at, note: m.sig && m.sig.note,
         pickCount: this.pkCount(n || total),
@@ -1904,11 +1929,13 @@ class Component extends DCLogic {
     const camId = isCam && st.camMode === 'id';
     const camServe = isCam && st.camMode === 'serveId';
     const camCheckin = isCam && st.camMode === 'checkinId';
+    const camGuestQr = isCam && st.camMode === 'checkinQr';
+    const camIdGuest = camId && !!(m && m.s.guest);
     const cam = {
-      items: camItems, id: camId, anyId: camId || camServe || camCheckin, anyCam: !!(camItems || camId || camServe || camCheckin),
-      typeInstead: () => { if (camItems) { this.setState({ protoOpen: false, sheet: 'type', typeFor: null, typeQ: '', typeBad: false }); return; } if (camCheckin || camServe) { this.setState({ screen: camCheckin && this.state.mine && this.state.returnScreen === 'serve' ? 'serve' : null, camMode: null, camAlert: null, protoOpen: false, sheet: 'type', typeFor: camCheckin ? '__idCheckin' : '__idServe', typeQ: '', typeBad: false, kb: 'type', kbShift: false, kbNum: true }); } else { this.setState({ screen: 'serve', camMode: null, camAlert: null, protoOpen: false, sheet: 'type', typeFor: '__id', typeQ: '', typeBad: false, kb: 'type', kbShift: false, kbNum: true }); } },
-      title: camCheckin ? 'Scan ID to check in' : camServe ? 'Scan a student ID' : camId ? 'Scan student ID' : 'Scan packages',
-      hint: camCheckin ? 'Scanning checks them in at the end of the line. It doesn’t start serving.' : camServe ? 'Scan any student’s ID to serve them now, even if they aren’t next.' : camId ? 'Hold the barcode on the back of their ID inside the frame.' : 'Point at the barcode on each label. Scans add automatically.',
+      items: camItems, id: camId, anyId: camId || camServe || camCheckin || camGuestQr, anyCam: !!(camItems || camId || camServe || camCheckin || camGuestQr),
+      typeInstead: () => { if (camGuestQr) { this.setState({ screen: null, sheet: 'checkin', ciMode: 'guest', camMode: null, camAlert: null, protoOpen: false }); return; } if (camIdGuest) { this.setState({ screen: 'serve', camMode: null, camAlert: null, protoOpen: false, sheet: 'type', typeFor: '__gEmail', typeQ: '', typeBad: false, kb: 'type', kbShift: false, kbNum: false }); return; } if (camItems) { this.setState({ protoOpen: false, sheet: 'type', typeFor: null, typeQ: '', typeBad: false }); return; } if (camCheckin || camServe) { this.setState({ screen: camCheckin && this.state.mine && this.state.returnScreen === 'serve' ? 'serve' : null, camMode: null, camAlert: null, protoOpen: false, sheet: 'type', typeFor: camCheckin ? '__idCheckin' : '__idServe', typeQ: '', typeBad: false, kb: 'type', kbShift: false, kbNum: true }); } else { this.setState({ screen: 'serve', camMode: null, camAlert: null, protoOpen: false, sheet: 'type', typeFor: '__id', typeQ: '', typeBad: false, kb: 'type', kbShift: false, kbNum: true }); } },
+      title: camGuestQr ? 'Scan a guest’s QR code' : camIdGuest ? 'Scan their QR code' : camCheckin ? 'Scan ID to check in' : camServe ? 'Scan a student ID' : camId ? 'Scan student ID' : 'Scan packages',
+      hint: camGuestQr ? 'The QR code from their pickup email. Scanning checks them in at the end of the line.' : camIdGuest ? 'Ask for the QR code from their email. Then check their photo ID.' : camCheckin ? 'Scanning checks them in at the end of the line. It doesn’t start serving.' : camServe ? 'Scan any student’s ID to serve them now, even if they aren’t next.' : camId ? 'Hold the barcode on the back of their ID inside the frame.' : 'Point at the barcode on each label. Scans add automatically.',
       // One scan frame for every camera (ID and package): same size, same position.
       boxW: '344px', boxH: '230px',
       boxColor: st.camAlert ? '#F97066' : '#47CD89',
@@ -2009,9 +2036,17 @@ class Component extends DCLogic {
     // One "Type their student ID" sheet for every ID camera; only the outcome differs (proof, serve now, or check in).
     const tyId = st.typeFor === '__id' || st.typeFor === '__idServe' || st.typeFor === '__idCheckin';
     const tyLookup = st.typeFor === '__idServe' || st.typeFor === '__idCheckin';
+    const tyEmail = st.typeFor === '__gEmail';
     const tyCheck = () => {
       const v = this.state.typeQ.replace(/\s+/g, '').toUpperCase();
       const mm = this.state.mine;
+      if (this.state.typeFor === '__gEmail') {
+        if (!mm || this.state.typeQ.trim().toLowerCase() !== (mm.s.email || '')) { this.setState({ typeBad: 'That isn’t the email ' + (mm ? mm.s.name : '') + ' was added with. Check it and try again.' }); return; }
+        this.kbClose();
+        this.setState({ sheet: null, typeQ: '', typeFor: null, screen: 'serve', mine: Object.assign({}, mm, { idAt: this.clock(), idTyped: true }) });
+        this.toast('Email matches ' + mm.s.name + '. Check their photo ID.');
+        return;
+      }
       if (this.state.typeFor === '__idServe' || this.state.typeFor === '__idCheckin') {
         const dig = (x) => String(x || '').replace(/\D/g, '');
         const d = dig(v), cur = this.state;
@@ -2062,9 +2097,9 @@ class Component extends DCLogic {
     };
     const ty = {
       q: st.typeQ, empty: !st.typeQ.trim(), bad: !!st.typeBad,
-      label: tyId ? 'Student ID' : 'Tracking number', ph: tyId ? 'Number on their ID card' : 'Full number from the label', btn: tyId ? 'Confirm ID' : 'Add package',
-      title: tyId ? 'Type their student ID' : (() => { const tp = st.typeFor && m && m.s.pk.find((x) => x.id === st.typeFor); return tp ? 'Type the number for ' + (tp.shelf === 'Floor' ? 'Floor · ' : 'Shelf ' + tp.shelf + ' · ') + tp.cell : 'Type a tracking number'; })(),
-      hint: tyLookup ? (typeof st.typeBad === 'string' ? st.typeBad : (st.typeFor === '__idCheckin' ? 'Works the same as scanning their card: checks them in.' : 'Works the same as scanning their card: serves them now.')) : tyId ? (typeof st.typeBad === 'string' ? st.typeBad : st.typeBad ? 'That doesn’t match ' + (m ? m.s.name : 'this student') + '’s student ID.' : 'Check the card yourself. A typed ID is saved as weaker proof than a scan.') : st.typeBad ? 'That number doesn’t match ' + (m ? m.s.name : 'this student') + '’s packages. Check the label.' : 'Type the full number, same as a scan.',
+      label: tyEmail ? 'Email' : tyId ? 'Student ID' : 'Tracking number', ph: tyEmail ? 'name@example.com' : tyId ? 'Number on their ID card' : 'Full number from the label', btn: tyEmail ? 'Confirm email' : tyId ? 'Confirm ID' : 'Add package',
+      title: tyEmail ? 'Type their email' : tyId ? 'Type their student ID' : (() => { const tp = st.typeFor && m && m.s.pk.find((x) => x.id === st.typeFor); return tp ? 'Type the number for ' + (tp.shelf === 'Floor' ? 'Floor · ' : 'Shelf ' + tp.shelf + ' · ') + tp.cell : 'Type a tracking number'; })(),
+      hint: tyEmail ? (typeof st.typeBad === 'string' ? st.typeBad : 'The email the student added them with.') : tyLookup ? (typeof st.typeBad === 'string' ? st.typeBad : (st.typeFor === '__idCheckin' ? 'Works the same as scanning their card: checks them in.' : 'Works the same as scanning their card: serves them now.')) : tyId ? (typeof st.typeBad === 'string' ? st.typeBad : st.typeBad ? 'That doesn’t match ' + (m ? m.s.name : 'this student') + '’s student ID.' : 'Check the card yourself. A typed ID is saved as weaker proof than a scan.') : st.typeBad ? 'That number doesn’t match ' + (m ? m.s.name : 'this student') + '’s packages. Check the label.' : 'Type the full number, same as a scan.',
       set: (v) => this.setState({ typeQ: v, typeBad: false }),
       check: tyCheck
     };
@@ -2136,14 +2171,18 @@ class Component extends DCLogic {
       open: st.protoOpen, trigColor: isCam && !camItems ? '#FFFFFF' : '#1E1E1E',
       toggle: () => this.setState({ protoOpen: !st.protoOpen }),
       waits: [['normal', 'Normal waits'], ['mixed', 'Some late (15+ and 20+)'], ['late', 'Everyone late']].map(([k, label]) => { const on = (st.waitMode || 'normal') === k; return { label: (on ? '✓ ' : '') + label, on, bg: on ? 'rgba(127,127,127,0.18)' : 'none', pick: () => this.simWaits(k) }; }),
-      camItems, camId, camServe, camCheckin,
+      camItems, camId, camServe, camCheckin, camGuestQr, camIdGuest, camIdStudent: camId && !camIdGuest,
+      gQrLabel: m && m.s.guest ? m.s.name.split(' ')[0] + '’s QR code' : '',
+      seeOtherQr: () => this.setState({ protoOpen: false, camAlert: { title: 'This QR code is for Linda Ellis.', text: 'It isn’t ' + (m ? m.s.name : '') + '’s. Nothing was released.' } }),
+      qrLinda: () => this.guestCheckIn('linda.ellis@gmail.com', true), qrMaria: () => this.guestCheckIn('maria.lopez@gmail.com', true),
+      qrUnknown: () => this.setState({ protoOpen: false, camAlert: { title: 'QR code not recognized.', text: 'No student added this guest as a pickup person. Ask them which student they’re picking up for.' } }),
       ciNewLabel: st.ready.length ? 'Not checked in yet (' + st.ready[0].name.split(' ')[0] + ')' : 'Not checked in yet (none left)',
       ciScanNew: () => this.scanCheckIn('new'), ciScanIn: () => this.scanCheckIn('in'), ciScanNone: () => this.scanCheckIn('none'),
       scanInLine: () => this.scanServe('line'), scanNotIn: () => this.scanServe('new'), scanOther: () => this.scanServe('other'), scanNone: () => this.scanServe('none'),
       seeNext: () => { this.setState({ protoOpen: false }); simNext(); },
       seeWrong: () => this.setState({ protoOpen: false, camFlash: null, camAlert: { title: 'This package isn’t for ' + (m ? m.s.name : '') + '.', text: 'It belongs to Marcus Lee · Shelf B · B7. Put it back.' } }),
       seeUnknown: () => this.setState({ protoOpen: false, camFlash: null, camAlert: { title: 'Label not found.', text: 'This tracking number isn’t in Delivery CTRL. Check the label or set it aside for research.' } }),
-      seeId: () => { this.setState({ protoOpen: false, screen: 'serve', camMode: null, camAlert: null, mine: Object.assign({}, m, { idAt: this.clock() }) }); this.toast('ID matches ' + m.s.name); },
+      seeId: () => { this.setState({ protoOpen: false, screen: 'serve', camMode: null, camAlert: null, mine: Object.assign({}, m, { idAt: this.clock() }) }); this.toast(m.s.guest ? 'QR code matches ' + m.s.name + '. Check their photo ID.' : 'ID matches ' + m.s.name); },
       hasPx: !!(m && m.s.px), recipLabel: m && m.s.px ? 'A recipient’s ID (' + m.s.px.for[0].name.split(' ')[0] + ')' : '',
       seeRecipId: () => { const r = m.s.px.for[0]; this.setState({ protoOpen: false, camFlash: null, camAlert: { title: 'That’s ' + r.name + '’s ID.', text: 'Scan ' + m.s.name + '’s ID. They’re the one picking up. Nothing was released.' } }); },
       seeOtherId: () => this.setState({ protoOpen: false, camAlert: { title: 'This ID belongs to Marcus Lee.', text: 'It isn’t ' + (m ? m.s.name : '') + '’s. Nothing was released.' } }),
@@ -2169,7 +2208,7 @@ class Component extends DCLogic {
       tabCCls: (st.protoTab || 'controls') === 'controls' ? 'on' : '', tabKCls: st.protoTab === 'checkpoints' ? 'on' : '',
       toControls: () => this.setState({ protoTab: 'controls' }), toCheckpoints: () => this.setState({ protoTab: 'checkpoints' }),
       cps: [
-        ['queue', '1 · Start of shift', 'Nothing chosen yet: Choose where you’re serving replaces Up next. 7 checked in, including guest Dana Reyes (A111). Other checkpoints start on foot.'],
+        ['queue', '1 · Start of shift', 'Nothing chosen yet: Choose where you’re serving replaces Up next. 7 checked in, including guest Maria Lopez (A111). Other checkpoints start on foot.'],
         ['serve', '2 · Serving: pull packages', 'Just claimed Emily Chen (A105); nothing scanned yet.'],
         ['scan', '3 · Scanning packages', 'Camera open with 1 of 3 packages scanned.'],
         ['confirm', '4 · Confirm it’s them', 'All packages scanned; the ID step is current.'],
@@ -2180,7 +2219,7 @@ class Component extends DCLogic {
         ['move', '9 · Move to a window or person', 'The Move sheet is open for the Up next student.'],
         ['release', '10 · Put back & release', 'Serving Emily with 2 of 3 pulled; the Put back & release sheet is open.'],
         ['checkin', '11 · Walk-up check-in', 'The Check in sheet is open on Student. Tap Guest to check in a guest by name.'],
-        ['guest', '12 · Guest pickup', 'Serving guest Dana Reyes (A111); no student added yet. Tap Find a student and search Nin to add Nina Patel.']
+        ['guest', '12 · Guest pickup', 'Serving guest Maria Lopez (A111), checked in with the email Jordan Ellis added her with. Jordan’s packages are listed; scan her QR code and check her photo ID.']
       ].map(([k, label, tip]) => ({ label, tip, go: () => this.jump(k) })),
       errs: [
         ['e_offline', 'E1 · Offline', 'Queue with the You’re offline banner; serving new students is blocked.'],
@@ -2190,9 +2229,9 @@ class Component extends DCLogic {
         ['e_unknown', 'E5 · Label not in the system', 'Serving Emily; the camera shows the Label not found alert.'],
         ['e_dup', 'E6 · Package already scanned', 'Serving Emily; the first package is scanned again.'],
         ['e_inline', 'E7 · Already in line', 'Check in sheet, searching Priya: Priya Shah can check in; Priya Raman is tagged In line.'],
-        ['e_guest', 'E8 · Guest can’t pick up', 'Serving guest Dana; Find a student searching Mei: Mei Tanaka hasn’t added Dana, so the blocked note shows.']
+        ['e_guest', 'E8 · Guest email not found', 'Check in › Guest with maria@gmail.com typed: no student added that email, so the error shows.']
       ].map(([k, label, tip]) => ({ label, tip, go: () => this.jump(k) })),
-      reset: () => { this._strokes = []; clearTimeout(this._toastT); this.blurActive(); this.setState(Object.assign(this.initial(), { now: Date.now() })); }
+      reset: () => { if (this.startAt()) { this.jump(this.startAt()); return; } this._strokes = []; clearTimeout(this._toastT); this.blurActive(); this.setState(Object.assign(this.initial(), { now: Date.now() })); }
     };
 
 
@@ -2316,16 +2355,13 @@ class Component extends DCLogic {
       ci: { q: st.ciQ, set: (v) => this.setState({ ciQ: v }),
         isGuest: st.ciMode === 'guest', isStudent: st.ciMode !== 'guest',
         modes: [['student', 'Student'], ['guest', 'Guest']].map(([k, label]) => { const sel = (st.ciMode || 'student') === k; return { label, sel, bg: sel ? 'var(--color-bg-primary)' : 'transparent', shadow: sel ? '0 3px 8px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04)' : 'none', color: sel ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)',
-          go: () => { this.kbClose(); if (k === 'guest' && !st.ciFirst && !st.ciLast && st.ciQ.trim() && !/\d/.test(st.ciQ)) { const w = st.ciQ.trim().split(/\s+/); this.setState({ ciMode: k, ciFirst: w[0], ciLast: w.slice(1).join(' ') }); } else this.setState({ ciMode: k }); } }; }),
-        first: st.ciFirst, last: st.ciLast, setFirst: (v) => this.setState({ ciFirst: v }), setLast: (v) => this.setState({ ciLast: v }),
-        guestBlocked: !st.ciFirst.trim() || !st.ciLast.trim() || st.offline,
-        checkInGuest: () => {
-          const c = this.state; if (!c.ciFirst.trim() || !c.ciLast.trim() || c.offline) return;
-          const t = 'A' + c.nextNum, name = c.ciFirst.trim() + ' ' + c.ciLast.trim();
-          this.kbClose();
-          this.setState({ queue: c.queue.concat([{ t, name, sid: null, mail: null, wait: 0, via: 'Checked in by you', pk: [], guest: true }]), nextNum: c.nextNum + 1, sheet: null, ciQ: '', ciFirst: '', ciLast: '', ciMode: 'student', qTab: 'queue' });
-          this.toast(t + ' · ' + name + ' checked in');
-        },
+          go: () => { this.kbClose(); this.setState({ ciMode: k }); } }; }),
+        first: st.ciFirst, last: st.ciLast, setFirst: (v) => this.setState({ ciFirst: v, ciGErr: '' }), setLast: (v) => this.setState({ ciLast: v }),
+        gBad: !!st.ciGErr, gHint: st.ciGErr === 'bad' ? 'Enter a valid email address, like name@example.com.' : st.ciGErr === 'none' ? 'No student added this email as a pickup person. Ask which student they’re picking up for.' : 'We’ll find the students who added them.',
+        tests: [['maria.lopez@gmail.com', 'Added by Jordan Ellis (already in line as A111)'], ['linda.ellis@gmail.com', 'Added by Jordan Ellis'], ['maria@gmail.com', 'No student added this email']].map(([e, tip]) => ({ label: e, tip, go: () => this.setState({ ciFirst: e, ciGErr: '' }) })),
+        scanQr: () => { this.kbClose(); this.setState({ sheet: null, screen: 'cam', camMode: 'checkinQr', camAlert: null, camFlash: null }); },
+        guestBlocked: !st.ciFirst.trim() || st.offline,
+        checkInGuest: () => this.guestCheckIn(this.state.ciFirst, false),
         addon: (window.React && U.Button ? window.React.createElement(U.Button, { color: 'secondary', size: 'lg', iconLeading: ic.Scan, onPress: () => { this.kbClose(); this.setState({ sheet: null, screen: 'cam', camMode: 'checkinId', camAlert: null, camFlash: null }); } }, 'Scan ID') : null), rows: ciRows, has: ciRows.length > 0, none: ciRows.length === 0 },
       skip: { note: st.skipNote, empty: !st.skipNote.trim(), set: (v) => this.setState({ skipNote: v }), confirm: () => { this.kbClose(); this.setState({ sheet: null, mine: Object.assign({}, m, { sig: { skipped: true, note: st.skipNote.trim() } }), skipNote: '' }); } },
       search: {
@@ -2382,7 +2418,7 @@ class Component extends DCLogic {
       announce: () => { this.setState({ annUntil: Date.now() + 8000 }); clearTimeout(this._annT); this._annT = setTimeout(() => this.setState({ now: Date.now() }), 8100); this.toast('Calling ' + m.s.t + ' to see John', 'neutral'); },
       scanId: () => this.setState({ screen: 'cam', camMode: 'id', camAlert: null, camFlash: null }),
       scanItems: () => this.setState({ screen: 'cam', camMode: 'items', camAlert: null, camFlash: null }),
-      closeCam: () => this.setState(st.camMode === 'checkinId' ? { screen: null, sheet: 'checkin', camMode: null, camAlert: null, camFlash: null, protoOpen: false } : { screen: st.camMode === 'serveId' ? (m ? 'serve' : null) : 'serve', camMode: null, camOpen: false, camAlert: null, camFlash: null, protoOpen: false }),
+      closeCam: () => this.setState(st.camMode === 'checkinId' || st.camMode === 'checkinQr' ? { screen: null, sheet: 'checkin', camMode: null, camAlert: null, camFlash: null, protoOpen: false } : { screen: st.camMode === 'serveId' ? (m ? 'serve' : null) : 'serve', camMode: null, camOpen: false, camAlert: null, camFlash: null, protoOpen: false }),
       clearCamAlert: () => this.setState({ camAlert: null }),
       openType: () => this.setState({ sheet: 'type', typeQ: '', typeBad: false }),
       closeType: () => { this.kbClose(); this.setState({ sheet: this.state.typeFor === '__idCheckin' ? 'checkin' : null, typeQ: '', typeBad: false, typeFor: null }); },

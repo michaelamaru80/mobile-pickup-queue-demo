@@ -247,6 +247,22 @@
     );
   }
 
+  /* ItemTile — an item's tile (icon or photo) at the start of a list row. With selectable, an Untitled UI checkbox sits on the
+     tile's top-left corner and the tile itself is the toggle (role=checkbox); the rest of the row keeps its own action (open details).
+     Not the photo review grid: that is PhotoTile. */
+  function ItemTile(p) {
+    var U = window.UntitledUI || {};
+    var size = p.size || 48;
+    var sel = !!p.selected;
+    var check = U.CheckboxBase ? h(U.CheckboxBase, { size: 'md', isSelected: sel })
+      : h('span', { style: { width: 20, height: 20, boxSizing: 'border-box', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', background: sel ? T.brand600 : T.bg, border: sel ? 0 : '1px solid ' + T.border1 } }, sel ? icon(icons().Check, 14) : null);
+    var tile = h('span', { style: { position: 'relative', flex: '0 0 auto', width: size, height: size, boxSizing: 'border-box', borderRadius: 12, background: T.bg2, boxShadow: 'inset 0 0 0 1px ' + T.border2, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.fg4 } },
+      p.image ? h('span', { style: { position: 'absolute', inset: 0, borderRadius: 12, overflow: 'hidden' } }, p.image) : icon(p.icon, 24),
+      p.selectable ? h('span', { style: { position: 'absolute', left: -8, top: -8, display: 'flex', borderRadius: 6, background: T.bg, boxShadow: '0 0 0 2px ' + T.bg } }, check) : null);
+    if (!p.selectable) return h('span', { 'aria-hidden': true, className: p.className, style: { display: 'flex', flex: '0 0 auto' } }, tile);
+    return h('button', { type: 'button', role: 'checkbox', 'aria-checked': sel, 'aria-label': p.label, onClick: p.onToggle, className: p.className, style: { flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: size + 8, minHeight: Math.max(44, size + 8), padding: 0, border: 0, background: 'none', cursor: 'pointer' } }, tile);
+  }
+
   /* ActionSheetRow — one 56px row in an action sheet. */
   function ActionSheetRow(p) {
     var color = p.destructive ? 'var(--color-text-error-primary, #d92d20)' : T.text;
@@ -257,6 +273,170 @@
     );
   }
 
+  /* ---------- Dates (shared by DateRangeField and DateRangeSheet) ----------
+     Dates are plain 'YYYY-MM-DD' strings. `today` is passed in (prototypes pin their own "today"), so labels and the
+     calendar's earliest day follow the prototype, not the device clock. */
+  var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONF = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function realToday() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function fmtDay(iso) { var a = iso.split('-').map(Number); var dt = new Date(Date.UTC(a[0], a[1] - 1, a[2])); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()] + ', ' + MON3[a[1] - 1] + ' ' + a[2]; }
+  /* The one wording for a range everywhere: "Today · no end date", "Today – Fri, Dec 18", "Tue, Dec 1 – Thu, Dec 10", "Tue, Dec 1 · no end date". */
+  function rangeText(r, today, openEnd) {
+    today = today || realToday();
+    var s = r && r.start ? r.start : today;
+    var start = s <= today ? 'Today' : fmtDay(s);
+    return r && r.end ? start + ' – ' + fmtDay(r.end) : start + ' · ' + (openEnd || 'no end date');
+  }
+
+  /* DateRangeField — the field-style trigger for a date range on a phone: label, a left-aligned Untitled UI secondary
+     button (lg, calendar icon) showing the range in words, and a hint. Opens DateRangeSheet; never a popover. */
+  function DateRangeField(p) {
+    var I = icons();
+    var B = UB();
+    var text = rangeText(p.value, p.today, p.openEndLabel);
+    var trigger = B
+      ? h('div', { className: 'um-fullw um-range-field' }, h(B, { className: 'w-full', color: 'secondary', size: 'lg', iconLeading: I.Calendar, onPress: p.onPress, 'aria-label': (p.label ? p.label + ': ' : '') + text }, text))
+      : h('button', { type: 'button', onClick: p.onPress, style: { width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 8, border: '1px solid ' + T.border1, background: T.bg, fontFamily: T.font, fontSize: 16, fontWeight: 600, color: T.text2, textAlign: 'left' } }, icon(I.Calendar, 20, { style: { color: T.fg4 } }), text);
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, fontFamily: T.font } },
+      p.label ? h('span', { style: { fontSize: 14, lineHeight: '20px', fontWeight: 500, color: T.text2 } }, p.label) : null,
+      trigger,
+      p.hint ? h('span', { style: { fontSize: 14, lineHeight: '20px', color: T.text3 } }, p.hint) : null);
+  }
+
+  /* DateRangeSheet — picking a date range on a phone. A full BottomSheet with:
+     Start · End boxes (the outlined one is what the next tap sets), up to three preset chips (44pt), and Untitled UI's
+     RangeCalendar resized for touch (one month, full width, ~48pt days, 44pt circles and arrows). It opens with Start = today
+     and End waiting, so "from today until …" is one tap. Tapping Start or End re-picks only that date. Done and the open-end
+     button are stacked in the footer. onDone gets { start, end } ('YYYY-MM-DD', end may be null), or null for "from today, no end". */
+  function DateRangeSheet(p) {
+    if (p.open === false) return null;
+    return h(DateRangeSheetBody, p);
+  }
+  function DateRangeSheetBody(p) {
+    var U = window.UntitledUI || {};
+    var today = p.today || realToday();
+    var init = p.value && p.value.start ? { s: p.value.start, e: p.value.end || '' } : { s: today, e: '' };
+    var st = React.useState({ d: init, edge: p.value && p.value.end ? null : 'end', focus: init.s, cd: window.__umCD || null });
+    var s = st[0], set = st[1];
+    var ref = React.useRef(null);
+    function patch(x) { set(function (o) { return Object.assign({}, o, x); }); }
+    /* RangeCalendar needs its own date objects and the bundle doesn't export the type, so borrow it from a rendered day. */
+    React.useLayoutEffect(function () {
+      if (s.cd || !ref.current) return;
+      var els = ref.current.querySelectorAll('[role="gridcell"], [role="gridcell"] *');
+      for (var i = 0; i < els.length; i++) {
+        var k = Object.keys(els[i]).filter(function (x) { return x.indexOf('__reactFiber$') === 0; })[0];
+        var f = k ? els[i][k] : null;
+        while (f) { var dv = f.memoizedProps && f.memoizedProps.date; if (dv && dv.calendar) { window.__umCD = dv.constructor; patch({ cd: dv.constructor }); return; } f = f.return; }
+      }
+    });
+    function cd(iso) { if (!s.cd || !iso) return null; var a = iso.split('-').map(Number); return new s.cd(a[0], a[1], a[2]); }
+    function iso(v) { return v ? v.year + '-' + String(v.month).padStart(2, '0') + '-' + String(v.day).padStart(2, '0') : ''; }
+    /* A tap on a day sets whichever box is outlined; with neither outlined it starts a new range. */
+    function tap(d) {
+      if (d < today) return;
+      var a = s.d.s, b = s.d.e, edge = s.edge;
+      if (edge === 'start') { a = d; if (b && b < d) b = ''; edge = 'end'; }
+      else if (edge === 'end') { if (d < a) a = d; else { b = d; edge = null; } }
+      else { a = d; b = ''; edge = 'end'; }
+      patch({ d: { s: a, e: b }, edge: edge });
+    }
+    function onClickCapture(ev) {
+      var el = ev.target && ev.target.closest && ev.target.closest('td [role="button"][aria-label]');
+      if (!el || el.getAttribute('aria-disabled') === 'true') return;
+      var m = (el.getAttribute('aria-label') || '').match(/(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}), (\d{4})/);
+      if (m) tap(m[3] + '-' + String(MONF.indexOf(m[1]) + 1).padStart(2, '0') + '-' + m[2].padStart(2, '0'));
+    }
+    function box(label, value, on, placeholder, go) {
+      return h('button', { type: 'button', onClick: go, 'aria-pressed': on, style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 56, padding: '8px 12px', border: 0, borderRadius: 8, background: T.bg, boxShadow: on ? '0 0 0 2px ' + T.brand600 : '0 0 0 1px ' + T.border1, fontFamily: T.font, textAlign: 'left', cursor: 'pointer' } },
+        h('span', { style: { fontSize: 12, lineHeight: '18px', color: T.text3 } }, label),
+        h('span', { style: { fontSize: 16, lineHeight: '24px', fontWeight: 500, color: placeholder ? 'var(--color-text-placeholder, #717680)' : T.text } }, value));
+    }
+    var d = s.d;
+    var B = UB();
+    var presets = (p.presets || []).slice(0, 3);
+    var cal = U.RangeCalendar && s.cd
+      ? h(U.RangeCalendar, { 'aria-label': p.title || 'Dates', isReadOnly: true, visibleDuration: { months: 1 }, value: { start: cd(d.s), end: cd(d.e || d.s) }, minValue: cd(today), focusedValue: cd(s.focus || today), onFocusChange: function (v) { patch({ focus: iso(v) }); } })
+      : U.RangeCalendar ? h(U.RangeCalendar, { 'aria-label': p.title || 'Dates', isReadOnly: true, visibleDuration: { months: 1 } }) : h('div', { style: { padding: 24, color: T.text3, fontSize: 14, textAlign: 'center' } }, 'Load the Untitled UI bundle to show the calendar.');
+    var body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+      h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 } },
+        box(p.startLabel || 'Start', d.s === today ? 'Today' : fmtDay(d.s), s.edge === 'start', false, function () { patch({ edge: 'start', focus: d.s }); }),
+        box(p.endLabel || 'End', d.e ? fmtDay(d.e) : (p.openEndText || 'No end date'), s.edge === 'end', !d.e, function () { patch({ edge: 'end', focus: d.e || d.s }); })),
+      presets.length ? h('div', { style: { display: 'flex', gap: 8 } }, presets.map(function (pr) {
+        var go = function () { patch({ d: { s: pr.start || today, e: pr.end }, edge: null, focus: pr.start || today }); };
+        return h('div', { key: pr.label, className: 'um-chip', style: { flex: '1 1 0', minWidth: 0 } }, B ? h(B, { className: 'w-full', color: 'secondary', size: 'md', onPress: go }, pr.label) : h('button', { type: 'button', onClick: go, style: { width: '100%', minHeight: 44, borderRadius: 8, border: '1px solid ' + T.border1, background: T.bg, fontFamily: T.font, fontSize: 14, fontWeight: 600, color: T.text2 } }, pr.label));
+      })) : null,
+      h('div', { ref: ref, className: 'um-range-cal', onClickCapture: onClickCapture, style: { margin: '0 -20px' } }, cal));
+    function done() { if (p.onDone) p.onDone(d.s <= today && !d.e ? null : { start: d.s, end: d.e || null }); }
+    function openEnd() { if (p.onDone) p.onDone(d.s <= today ? null : { start: d.s, end: null }); }
+    return h(BottomSheet, { open: true, size: 'full', top: p.top, zIndex: p.zIndex, title: p.title || 'Choose dates', onClose: p.onClose,
+      footer: [h('div', { key: 'd' }, wideButton(p.doneLabel || 'Done', 'primary', done)), h('div', { key: 'o' }, wideButton(p.openEndLabel || 'No end date', 'secondary', openEnd))] }, body);
+  }
+
+  /* Keyboard — the drawn iPhone keyboard for phone prototypes (device chrome, not product UI). 336pt tall including the
+     home-indicator area: suggestion bar, letters (123 for numbers and @ . -), shift, delete, space and a return key named for
+     the task. Keys don't take focus (mousedown is prevented), so the field being typed into stays focused. */
+  function Keyboard(p) {
+    if (p.open === false) return null;
+    return h(KeyboardBody, p);
+  }
+  function KeyboardBody(p) {
+    var auto = p.autoCapitalize != null ? p.autoCapitalize : p.kind !== 'email';
+    var st = React.useState({ shift: auto, num: false });
+    var s = st[0], set = st[1];
+    var L = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], N = ['1234567890', '-/:;()$&@', '.,?!\'"#'];
+    var caps = s.shift && !s.num;
+    var hold = function (e) { if (e && e.preventDefault) e.preventDefault(); };
+    var keyStyle = { flex: '0 0 32px', height: 42, border: 0, borderRadius: 5, background: '#FFFFFF', boxShadow: '0 1px 0 #898A8D', font: 'inherit', fontSize: 22, color: '#000000', padding: 0, cursor: 'pointer' };
+    var grayKey = Object.assign({}, keyStyle, { background: '#ABB0BA' });
+    function type(ch) { var c = caps ? ch.toUpperCase() : ch; if (p.onKey) p.onKey(c); if (s.shift) set({ shift: false, num: s.num }); }
+    function row(chars, key) {
+      return h('div', { key: key, style: { display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center' } },
+        key === 'r3' ? h('button', { type: 'button', className: 'um-kk', 'aria-label': 'Shift', onMouseDown: hold, onClick: function () { set({ shift: !s.shift, num: s.num }); }, style: Object.assign({}, grayKey, { flex: '0 0 42px', marginRight: 8, fontSize: 17, background: caps ? '#FFFFFF' : '#ABB0BA' }) }, s.num ? '#+=' : '⇧') : null,
+        chars.split('').map(function (c) { return h('button', { key: c, type: 'button', className: 'um-kk', onMouseDown: hold, onClick: function () { type(c); }, style: keyStyle }, caps ? c.toUpperCase() : c); }),
+        key === 'r3' ? h('button', { type: 'button', className: 'um-kk', 'aria-label': 'Delete', onMouseDown: hold, onClick: function () { if (p.onDelete) p.onDelete(); }, style: Object.assign({}, grayKey, { flex: '0 0 42px', marginLeft: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }) },
+          h('svg', { width: 23, height: 17, viewBox: '0 0 23 17', 'aria-hidden': true }, h('path', { d: 'M7.3 1h13.2A1.5 1.5 0 0 1 22 2.5v12a1.5 1.5 0 0 1-1.5 1.5H7.3L1 8.5z', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round' }), h('path', { d: 'm11 5.5 6 6m0-6-6 6', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))) : null);
+    }
+    var rows = s.num ? N : L;
+    var sugs = (p.suggestions || []).slice(0, 3);
+    while (sugs.length < 3) sugs.push('');
+    var ret = p.returnLabel || 'return';
+    var primary = p.returnPrimary != null ? p.returnPrimary : ret !== 'return';
+    return h('div', { className: 'um-kb', role: 'group', 'aria-label': 'Keyboard', onMouseDown: hold, style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 336, zIndex: p.zIndex || 76, boxSizing: 'border-box', padding: '6px 3px 0', display: 'flex', flexDirection: 'column', gap: 12, background: '#D1D4DA', fontFamily: '-apple-system, Inter, sans-serif', color: '#000000', userSelect: 'none' } },
+      h('div', { style: { display: 'flex', height: 36, margin: '0 -3px -2px', alignItems: 'center' } }, sugs.map(function (label, i) {
+        return h('button', { key: i, type: 'button', className: 'um-kk', onMouseDown: hold, onClick: function () { if (label && p.onSuggestion) p.onSuggestion(label); }, style: { flex: '1 1 0', height: 36, border: 0, borderLeft: i ? '1px solid #B5B8BE' : 0, background: 'none', font: 'inherit', fontSize: 16, color: '#000000', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label);
+      })),
+      row(rows[0], 'r1'), row(rows[1], 'r2'), row(rows[2], 'r3'),
+      h('div', { style: { display: 'flex', gap: 6 } },
+        h('button', { type: 'button', className: 'um-kk', onMouseDown: hold, onClick: function () { set({ shift: s.shift, num: !s.num }); }, style: Object.assign({}, grayKey, { flex: '0 0 88px', fontSize: 16 }) }, s.num ? 'ABC' : '123'),
+        h('button', { type: 'button', className: 'um-kk', onMouseDown: hold, onClick: function () { if (p.onKey) p.onKey(' '); }, style: Object.assign({}, keyStyle, { flex: '1 1 auto', fontSize: 16 }) }, 'space'),
+        h('button', { type: 'button', className: 'um-kk', onMouseDown: hold, onClick: function () { if (p.onReturn) p.onReturn(); }, style: Object.assign({}, keyStyle, { flex: '0 0 88px', fontSize: 16, fontWeight: 500, background: primary ? T.brand : '#ABB0BA', color: primary ? '#FFFFFF' : '#000000' }) }, ret)),
+      h('div', { 'aria-hidden': true, style: { display: 'flex', justifyContent: 'space-between', padding: '4px 24px 0', color: '#4B4F57' } },
+        h('svg', { width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }, h('circle', { cx: 12, cy: 12, r: 9.5 }), h('path', { d: 'M8 14.5c1 1.3 2.4 2 4 2s3-.7 4-2' }), h('circle', { cx: 9, cy: 10, r: 0.6, fill: 'currentColor' }), h('circle', { cx: 15, cy: 10, r: 0.6, fill: 'currentColor' })),
+        h('svg', { width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }, h('rect', { x: 9, y: 3, width: 6, height: 11, rx: 3 }), h('path', { d: 'M6 11a6 6 0 0 0 12 0M12 17v4' }))));
+  }
+
+  /* Leave motion — a card or row that goes away (answered, declined, removed) fades out, then its space closes so what's
+     below slides up instead of jumping. Add the class, wait LEAVE.ms, then remove it from the data. Instant with reduced motion. */
+  var LEAVE = { ms: 300, card: 'um-leave', row: 'um-leave-row' };
+
+  // Styles for DateRangeField, DateRangeSheet, Keyboard and the leave motion (injected once).
+  if (typeof document !== 'undefined' && !document.getElementById('um-mobile-css-2')) {
+    var st2 = document.createElement('style'); st2.id = 'um-mobile-css-2';
+    st2.textContent = '.um-range-field button{justify-content:flex-start !important}'
+      + '.um-chip button{width:100%;min-height:44px;padding-left:8px !important;padding-right:8px !important}'
+      + '.um-range-cal [role=application]{width:100%}.um-range-cal [role=application]>.flex-col{width:100%;padding:0 16px !important;gap:8px !important}'
+      + '.um-range-cal .md\\:hidden{display:none !important}.um-range-cal table{width:100% !important}.um-range-cal th>div{width:100% !important;font-size:14px}'
+      + '.um-range-cal td [role=button]{width:100% !important;height:48px !important;cursor:pointer}.um-range-cal td [role=button]>div{width:44px !important;height:44px !important;margin:2px auto;font-size:16px !important}'
+      + '.um-range-cal [slot=previous],.um-range-cal [slot=next]{width:44px !important;height:44px !important}.um-range-cal header h2{font-size:16px !important;line-height:24px}'
+      + '.um-range-cal [data-today]>div>div{display:none !important}.um-range-cal [data-today]:not([data-selected])>div{background:transparent !important;font-weight:400 !important}'
+      + '.um-kk{transition:background-color 60ms linear}.um-kk:active{background:#B9BDC6 !important}@keyframes um-kb-up{from{transform:translateY(100%)}to{transform:translateY(0)}}.um-kb{animation:um-kb-up 220ms cubic-bezier(.2,.8,.2,1)}'
+      + '@keyframes um-leave{0%{opacity:1;max-height:var(--um-leave-h,200px)}60%{opacity:0;max-height:var(--um-leave-h,200px)}100%{opacity:0;max-height:0;min-height:0;padding-top:0;padding-bottom:0;margin-bottom:calc(-1 * var(--um-leave-gap,16px))}}'
+      + '.um-leave,.um-leave-row{animation:um-leave 300ms ease forwards;overflow:hidden;pointer-events:none}.um-leave-row{--um-leave-gap:0px}'
+      + '@media (prefers-reduced-motion: reduce){.um-kb,.um-leave,.um-leave-row{animation:none}}';
+    document.head.appendChild(st2);
+  }
+
     // Done-pulse keyframes for ScanSheet (injected once).
   if (typeof document !== 'undefined' && !document.getElementById('um-mobile-css')) {
     var st = document.createElement('style'); st.id = 'um-mobile-css';
@@ -265,6 +445,6 @@
   }
 
   window.UntitledMobile = { BottomSheet: BottomSheet, Toast: Toast, DarkToast: DarkToast, CameraControls: CameraControls, PhotoTile: PhotoTile, ActionSheetRow: ActionSheetRow,
-    GroupBand: GroupBand, StepHeader: StepHeader, PersonCard: PersonCard, OptionRow: OptionRow, ScanSheet: ScanSheet, CameraFallback: CameraFallback, PrintAction: PrintAction,
-    status: { BottomSheet: 'Draft', Toast: 'Draft', DarkToast: 'Draft', CameraControls: 'Draft', PhotoTile: 'Draft', ActionSheetRow: 'Draft', GroupBand: 'Draft', StepHeader: 'Draft', PersonCard: 'Draft', OptionRow: 'Draft', ScanSheet: 'Draft', CameraFallback: 'Draft', PrintAction: 'Draft' } };
+    GroupBand: GroupBand, StepHeader: StepHeader, PersonCard: PersonCard, OptionRow: OptionRow, ScanSheet: ScanSheet, CameraFallback: CameraFallback, PrintAction: PrintAction, ItemTile: ItemTile, DateRangeField: DateRangeField, DateRangeSheet: DateRangeSheet, Keyboard: Keyboard, leave: LEAVE, rangeText: rangeText,
+    status: { DateRangeField: 'Draft', DateRangeSheet: 'Draft', Keyboard: 'Draft', ItemTile: 'Draft', BottomSheet: 'Draft', Toast: 'Draft', DarkToast: 'Draft', CameraControls: 'Draft', PhotoTile: 'Draft', ActionSheetRow: 'Draft', GroupBand: 'Draft', StepHeader: 'Draft', PersonCard: 'Draft', OptionRow: 'Draft', ScanSheet: 'Draft', CameraFallback: 'Draft', PrintAction: 'Draft' } };
 })();

@@ -63,6 +63,21 @@
      the body scrolls. Buttons go in the footer: either the `footer` prop or, from markup, a child element with class "um-sheet-footer",
      which pins to the bottom of the sheet (stacked, full width, clear of the home indicator). No size = legacy content height. */
   function BottomSheet(p) {
+    // Pinned footer (.um-sheet-footer) sits outside the scroll: it is positioned against the sheet, not the scrolling body,
+    // so it never moves or bounces with the content. The body gets bottom padding equal to the footer's height.
+    var R = window.React, sheetRef = R.useRef(null);
+    R.useLayoutEffect(function () {
+      var el = sheetRef.current; if (!el) return;
+      var sync = function () {
+        var body = el.querySelector('.um-sheet-body'), f = el.querySelector('.um-sheet-footer');
+        if (body) body.style.paddingBottom = f ? f.offsetHeight + 'px' : '';
+      };
+      sync();
+      var ro = window.ResizeObserver ? new ResizeObserver(sync) : null;
+      if (ro) { ro.observe(el); var f0 = el.querySelector('.um-sheet-footer'); if (f0) ro.observe(f0); }
+      var mo = new MutationObserver(sync); mo.observe(el, { childList: true, subtree: true });
+      return function () { if (ro) ro.disconnect(); mo.disconnect(); };
+    });
     if (p.open === false) return null;
     var size = p.size || (p.full ? 'full' : null);
     var I = icons();
@@ -73,7 +88,7 @@
     ) : null;
     return h('div', { style: { position: 'absolute', inset: 0, fontFamily: T.font, zIndex: p.zIndex || 40 } },
       h('button', { type: 'button', 'aria-label': 'Close', onClick: p.onClose, tabIndex: -1, className: 'um-sheet-scrim', style: { position: 'absolute', inset: 0, border: 0, padding: 0, background: T.overlay, cursor: 'default' } }),
-      h('div', { role: 'dialog', 'aria-modal': true, 'aria-label': p.title || p.ariaLabel, className: 'um-sheet', style: { position: 'absolute', left: 0, right: 0, bottom: 0, top: size === 'full' ? (p.top != null ? p.top : 56) : 'auto', height: size === 'half' ? 422 : undefined, maxHeight: size === 'full' ? undefined : '92%', background: T.bg, borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(10,13,18,.18)' } },
+      h('div', { ref: sheetRef, role: 'dialog', 'aria-modal': true, 'aria-label': p.title || p.ariaLabel, className: 'um-sheet', style: { position: 'absolute', left: 0, right: 0, bottom: 0, top: size === 'full' ? (p.top != null ? p.top : 56) : 'auto', height: size === 'half' ? 422 : undefined, maxHeight: size === 'full' ? undefined : '92%', background: T.bg, borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(10,13,18,.18)' } },
         p.showHandle === false ? null : h('div', { style: { display: 'flex', justifyContent: 'center', paddingTop: 8, paddingBottom: p.title ? 0 : 8 } }, h('div', { style: { width: 36, height: 4, borderRadius: 9999, background: T.border1 } })),
         head,
         h('div', { className: 'um-sheet-body', style: { flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: p.padding != null ? p.padding : '16px 20px 0' } }, p.children),
@@ -440,7 +455,7 @@
     // Done-pulse keyframes for ScanSheet (injected once).
   if (typeof document !== 'undefined' && !document.getElementById('um-mobile-css')) {
     var st = document.createElement('style'); st.id = 'um-mobile-css';
-    st.textContent = '@keyframes um-done-breathe{from{box-shadow:0 0 0 0 rgba(23,178,106,.45)}to{box-shadow:0 0 0 7px rgba(23,178,106,.18)}}.um-done-pulse{animation:um-done-breathe 650ms ease-in-out infinite alternate}.um-fullw button{width:100% !important}@keyframes um-sheet-up{from{transform:translateY(100%)}to{transform:none}}@keyframes um-fade-in{from{opacity:0}to{opacity:1}}.um-sheet{animation:um-sheet-up 280ms cubic-bezier(.32,.72,0,1) both}.um-sheet-body>*{flex:1 0 auto;display:flex;flex-direction:column}.um-sheet-body>*:not(:has(.um-sheet-footer)){padding-bottom:34px}.um-sheet-footer{margin:auto -20px 0;position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:12px;padding:12px 20px 34px;background:var(--color-bg-primary,#fff);border-top:1px solid var(--color-border-secondary,#e9eaeb)}.um-sheet-footer>*{width:100%}.um-sheet-footer button{width:100%}.um-sheet-scrim{animation:um-fade-in 200ms ease-out both}@media (prefers-reduced-motion: reduce){.um-done-pulse,.um-sheet,.um-sheet-scrim{animation:none}}';
+    st.textContent = '@keyframes um-done-breathe{from{box-shadow:0 0 0 0 rgba(23,178,106,.45)}to{box-shadow:0 0 0 7px rgba(23,178,106,.18)}}.um-done-pulse{animation:um-done-breathe 650ms ease-in-out infinite alternate}.um-fullw button{width:100% !important}@keyframes um-sheet-up{from{transform:translateY(100%)}to{transform:none}}@keyframes um-fade-in{from{opacity:0}to{opacity:1}}.um-sheet{animation:um-sheet-up 280ms cubic-bezier(.32,.72,0,1) both}.um-sheet-body>*{flex:1 0 auto;display:flex;flex-direction:column}.um-sheet-body>*:not(:has(.um-sheet-footer)){padding-bottom:34px}.um-sheet-footer{margin:0;position:absolute;left:0;right:0;bottom:0;z-index:1;display:flex;flex-direction:column;gap:12px;padding:12px 20px 34px;background:var(--color-bg-primary,#fff);border-top:1px solid var(--color-border-secondary,#e9eaeb)}.um-sheet-footer>*{width:100%}.um-sheet-footer button{width:100%}.um-sheet-scrim{animation:um-fade-in 200ms ease-out both}@media (prefers-reduced-motion: reduce){.um-done-pulse,.um-sheet,.um-sheet-scrim{animation:none}}';
     document.head.appendChild(st);
   }
 

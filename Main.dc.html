@@ -14,6 +14,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
+/* Phone: no visible scroll bars (like iOS and the student app), so a desktop browser's bar never narrows the layout.
+   Sheet bodies don't hand their scroll to the page, so the pinned footer stays still. */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+.um-sheet-body{overscroll-behavior:contain}
+.um-sheet-body *:has(> .um-sheet-footer){padding-bottom:0 !important}
 /* Type: Untitled UI classes only (text-xs…text-xl, text-display-xs…lg, font-regular/medium/semibold).
    Sizes come from the bundle; nothing else sets font-size, line-height or font-weight. */
 .font-regular{font-weight:var(--font-weight-regular,400)}

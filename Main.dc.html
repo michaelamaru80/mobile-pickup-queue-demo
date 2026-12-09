@@ -211,7 +211,7 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
                 <div class="text-display-xs font-semibold" style="font-variant-numeric: tabular-nums; color: var(--color-text-brand-secondary)">{{up.t}}</div>
                 <div class="text-xl font-semibold" style="letter-spacing: -0.01em; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{up.name}}</div>
                 <sc-if value="{{up.guest}}" hint-placeholder-val="{{false}}"><div style="display: flex; margin: 2px 0"><x-import component-from-global-scope="UntitledUI.Badge" type="pill-color" color="gray" size="sm">Guest</x-import></div></sc-if>
-                <div class="text-sm" style="color: var(--color-text-tertiary)">{{up.pkLine}}</div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="text-sm" style="color: var(--color-text-tertiary)">{{up.pkLine}}</span><sc-if value="{{up.hasStaged}}" hint-placeholder-val="{{false}}"><x-import component-from-global-scope="UntitledUI.Badge" type="pill-color" color="blue" size="sm">{{up.stagedLbl}}</x-import></sc-if></div>
                 <div class="fullw" style="width: 100%; margin-top: auto; padding-top: 12px"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="primary" size="lg" is-disabled="{{f.offline}}" on-press="{{serveNext}}" style="width: 100%">{{up.btnLabel}}</x-import></div>
               </div>
             </section>
@@ -243,7 +243,8 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
           <div style="display: flex; flex-direction: column; gap: 8px">
             <div style="display: flex; align-items: center; gap: 8px; padding-left: 4px">
               <span class="text-sm font-semibold" style="flex: 1 1 auto; color: var(--color-text-tertiary)">{{list.heading}}</span>
-              <x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" icon-leading="{{ic.UserPlus01}}" on-press="{{openCheckIn}}" style="margin-right: -12px">Check in</x-import>
+              <!-- Runner: no Check in (walk-ups are signed in at the counter). -->
+              <sc-if value="{{list.canCheckIn}}" hint-placeholder-val="{{true}}"><x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" icon-leading="{{ic.UserPlus01}}" on-press="{{openCheckIn}}" style="margin-right: -12px">Check in</x-import></sc-if>
             </div>
             <sc-if value="{{list.has}}" hint-placeholder-val="{{true}}">
               <div style="margin: 0 -16px; background: var(--color-bg-primary); border-top: 1px solid var(--color-border-secondary); border-bottom: 1px solid var(--color-border-secondary)">
@@ -255,9 +256,9 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
                         <span class="text-md font-semibold" style="flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--color-text-tertiary)">{{r.t}}</span>
                         <span class="text-md font-semibold" style="color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span><sc-if value="{{r.guest}}" hint-placeholder-val="{{false}}"><span style="flex: 0 0 auto; display: flex; align-self: center"><x-import component-from-global-scope="UntitledUI.Badge" type="pill-color" color="gray" size="sm">Guest</x-import></span></sc-if>
                       </div>
-                      <div class="text-sm" style="color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span class="font-medium" style="color: {{r.waitFg}}">{{r.wait}}</span> · {{r.pkShort}}</div>
+                      <div style="display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; min-width: 0"><div class="text-sm" style="min-width: 0; max-width: 100%; color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span class="font-medium" style="color: {{r.waitFg}}">{{r.wait}}</span> · {{r.pkShort}}</div><sc-if value="{{r.hasStaged}}" hint-placeholder-val="{{false}}"><span style="flex: 0 0 auto; display: flex"><x-import component-from-global-scope="UntitledUI.Badge" type="pill-color" color="blue" size="sm">{{r.stagedLbl}}</x-import></span></sc-if></div>
                     </div>
-                    <x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" icon-leading="{{ic.ArrowUp}}" is-disabled="{{r.locked}}" on-press="{{r.serve}}" aria-label="{{r.btnAria}}">{{r.btnLabel}}</x-import>
+                    <x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" icon-leading="{{r.btnIcon}}" is-disabled="{{r.locked}}" on-press="{{r.serve}}" aria-label="{{r.btnAria}}">{{r.btnLabel}}</x-import>
                     <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 1px; background: {{r.rule}}"></span>
                   </div>
                 </sc-for>
@@ -982,6 +983,30 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
     </div>
   </sc-if>
 
+  <!-- Put back (runner): same layout as Put back & release. Only for a student whose packages are all staged. -->
+  <sc-if value="{{sh.putback}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 50">
+      <x-import component-from-global-scope="UntitledMobile.BottomSheet" title="Put back" size="full" on-close="{{closeSheet}}">
+        <div style="display: flex; flex-direction: column; gap: 16px; padding-bottom: 8px; font-family: Inter, sans-serif">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div class="text-display-xs font-semibold" style="color: var(--color-text-primary)">{{pb.head}}</div>
+            <div class="text-sm" style="color: var(--color-text-tertiary)">{{pb.sub}}</div>
+          </div>
+          <div style="display: flex; flex-direction: column; margin: 0 -20px; border-top: 1px solid var(--color-border-secondary); border-bottom: 1px solid var(--color-border-secondary)">
+            <sc-for list="{{pb.items}}" as="it" hint-placeholder-count="2">
+              <div class="mrow text-md" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px"><span style="display: flex; color: var(--color-fg-quaternary)"><x-import component-from-global-scope="UntitledUI.Icons.Package" class="size-5" aria-hidden="true"></x-import></span><span><b class="font-semibold" style="color: var(--color-text-primary)">{{it.loc}}</b><br><span class="text-sm" style="color: var(--color-text-tertiary)">{{it.short}}</span></span></div>
+            </sc-for>
+          </div>
+          <x-import component-from-global-scope="UntitledUI.Checkbox" size="md" label="These packages are back on their shelves" is-selected="{{pb.ok}}" on-change="{{pb.toggle}}"></x-import>
+          <div class="um-sheet-footer" style="display: flex; flex-direction: column; gap: 12px">
+            <div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="primary" size="lg" is-disabled="{{pb.blocked}}" on-press="{{pb.confirm}}">Put back</x-import></div>
+            <div class="fullw" style="width: 100%;"><x-import component-from-global-scope="UntitledUI.Button" class="w-full" color="secondary" size="lg" on-press="{{closeSheet}}">Cancel</x-import></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+  </sc-if>
+
   <sc-if value="{{sh.type}}" hint-placeholder-val="{{false}}">
     <div style="position: absolute; left: 0; right: 0; top: 0; bottom: {{kb.lift}}; z-index: 50">
       <x-import component-from-global-scope="UntitledMobile.BottomSheet" title="{{ty.title}}" size="half" on-close="{{closeType}}">
@@ -1291,9 +1316,9 @@ class Component extends DCLogic {
         S('A105', 'Emily Chen', '2041-883', 'Mail code HH-114', 14, 'Student app', [P('e1', 'UPS', '1Z4F892X0348217730', 'Medium box', 'C', 'C4'), P('e2', 'USPS', '9400111899223344556677', 'Large envelope', 'C', 'C1'), P('e3', 'Amazon', 'TBA318825590134', 'Small box', 'C', 'C8')]),
         S('A106', 'Marcus Lee', '2039-117', 'Mail code MH-203', 11, 'Kiosk', [P('m1', 'FedEx', '773912440018', 'Small box', 'B', 'B7')]),
         S('A107', 'Priya Raman', '2042-450', 'Mail code HH-021', 9, 'Student app', [Object.assign(P('p1', 'UPS', '1Z9A01X20377650012', 'Medium box', 'A', 'A4'), { staged: { by: 'Sam (runner)', at: '10:42 AM' } }), P('p2', 'USPS', '9405511899561234098712', 'Padded mailer', 'A', 'A13'), O('Rachel Goldberg', P('p3', 'Amazon', 'TBA318825511187', 'Small box', 'A', 'A6'))], { self: true, for: [{ name: 'Rachel Goldberg', sid: '2040-187' }] }),
-        S('A108', 'Jordan Mitchell', '2040-662', 'Mail code MH-310', 6, 'Kiosk', [P('j1', 'Amazon', 'TBA318826601245', 'Large box', 'Floor', 'Oversize 2'), P('j2', 'UPS', '1Z4F892X0399018841', 'Small box', 'A', 'A2'), P('j3', 'FedEx', '773912558830', 'Medium box', 'A', 'A19'), P('j4', 'USPS', '9400111899229876543210', 'Large envelope', 'A', 'A21')]),
+        S('A108', 'Jordan Mitchell', '2040-662', 'Mail code MH-310', 6, 'Kiosk', [Object.assign(P('j1', 'Amazon', 'TBA318826601245', 'Large box', 'Floor', 'Oversize 2'), { staged: { by: 'Sam (runner)', at: '10:51 AM' } }), Object.assign(P('j2', 'UPS', '1Z4F892X0399018841', 'Small box', 'A', 'A2'), { staged: { by: 'Sam (runner)', at: '10:51 AM' } }), Object.assign(P('j3', 'FedEx', '773912558830', 'Medium box', 'A', 'A19'), { staged: { by: 'Sam (runner)', at: '10:51 AM' } }), Object.assign(P('j4', 'USPS', '9400111899229876543210', 'Large envelope', 'A', 'A21'), { staged: { by: 'Sam (runner)', at: '10:51 AM' } })]),
         S('A109', 'Alex Park', '2043-008', 'Mail code HH-317', 4, 'Kiosk', [O('Kevin O’Brien', P('a1', 'USPS', '9400111899227418529630', 'Large envelope', 'B', 'B9')), O('Kevin O’Brien', P('a2', 'Amazon', 'TBA318827418529', 'Medium box', 'B', 'B9')), O('Mei Lin', P('a3', 'Amazon', 'TBA318818529630', 'Medium box', 'B', 'B15'))], { self: false, for: [{ name: 'Kevin O’Brien', sid: '2045-007' }, { name: 'Mei Lin', sid: '2039-553' }] }),
-        S('A110', 'Sofia Alvarez', '2041-219', 'Mail code MH-114', 2, 'Student app', [P('s1', 'Amazon', 'TBA318827700332', 'Medium box', 'B', 'B14'), P('s2', 'USPS', '9405511899561122334455', 'Padded mailer', 'C', 'C2')]),
+        S('A110', 'Sofia Alvarez', '2041-219', 'Mail code MH-114', 2, 'Student app', [Object.assign(P('s1', 'Amazon', 'TBA318827700332', 'Medium box', 'B', 'B14'), { staged: { by: 'Sam (runner)', at: '10:51 AM' } }), P('s2', 'USPS', '9405511899561122334455', 'Padded mailer', 'C', 'C2')]),
         // Guest (not a student): checked in at the kiosk with the email Jordan Ellis added her with in the app.
         // The email says who she's picking up for, so Jordan's ready packages come with her (shared rules).
         Object.assign(S('A111', 'Maria Lopez', null, null, 1, 'Kiosk', [Object.assign(P('je1', 'UPS', '1Z4F892X0355118240', 'Medium box', 'B', 'B11'), { owner: 'Jordan Ellis' }), Object.assign(P('je2', 'USPS', '9405511899563300118812', 'Padded mailer', 'A', 'A6'), { owner: 'Jordan Ellis' })], { self: false, for: [{ name: 'Jordan Ellis', sid: '2044-118' }] }), { guest: true, email: 'maria.lopez@gmail.com' })
@@ -1399,8 +1424,10 @@ class Component extends DCLogic {
     const n = (all || arr).filter((p) => (p.owner || s.name) === own).length;
     return { grpOn: true, grpLabel: own === s.name ? s.name + ' (their own) · ' + n : 'For ' + own + ' · ' + n };
   }
-  // Queue line (mobile): package count only; "· Staged" once a runner has staged any of them.
-  pkLine(x) { return this.pkCount(x.pk.length) + (x.pk.some((q) => q.staged) ? ' · Staged' : ''); }
+  // Queue line (mobile): package count only. Staging shows as a blue badge next to it (stagedLbl).
+  pkLine(x) { return this.pkCount(x.pk.length); }
+  // Staged badge: always the count ("3 staged", "1 staged"); '' when none.
+  stagedLbl(x) { const n = x.pk.filter((q) => q.staged).length; return n ? n + ' staged' : ''; }
   shelves(pk) { const s = []; pk.forEach((p) => { const l = p.shelf === 'Floor' ? 'Floor' : 'Shelf ' + p.shelf; if (s.indexOf(l) < 0) s.push(l); }); return s.join(', '); }
   toast(text, variant, undo, label) {
     clearTimeout(this._toastT);
@@ -1741,16 +1768,20 @@ class Component extends DCLogic {
     const rows = rowsSrc.map((x, i) => ({
       t: x.t, name: x.name, ini: this.ini(x.name), photo: photo(x.name), rule: rule(i), wait: x.wait + ' min', waitFg: x.wait >= 20 ? 'var(--color-text-error-primary)' : x.wait >= 15 ? 'var(--color-yellow-700)' : 'var(--color-text-secondary)',
       pkShort: x.runBy ? 'Staging · ' + x.runBy : x.guest && !x.pk.length ? 'Packages sorted out at the window' : this.pkLine(x), guest: !!x.guest,
-      btnLabel: isRunner ? 'Run' : 'Serve', btnAria: (isRunner ? 'Run packages for ' : 'Serve ') + x.t + ' ' + x.name, locked: st.offline || lockedFor(x),
-      serve: () => this.serve(x)
+      hasStaged: !x.runBy && !!this.stagedLbl(x), stagedLbl: this.stagedLbl(x),
+      // Runner: once every package is staged, the row's action becomes Put back (opens a confirm sheet). Some staged keeps Run.
+      btnLabel: isRunner ? (allStaged(x) ? 'Put back' : 'Run') : 'Serve', btnIcon: isRunner && allStaged(x) ? ic.FlipBackward : ic.ArrowUp,
+      btnAria: (isRunner ? (allStaged(x) ? 'Put back packages for ' : 'Run packages for ') : 'Serve ') + x.t + ' ' + x.name, locked: st.offline || lockedFor(x),
+      serve: () => (isRunner && allStaged(x) ? (this.kbClose(), clearTimeout(this._toastT), this.setState({ sheet: 'putback', pbT: x.t, relOk: false, toast: null })) : this.serve(x))
     }));
     const list = {
       rows, has: rows.length > 0,
       heading: q ? rows.length + (rows.length === 1 ? ' match in the line' : ' matches in the line') : (upNext ? rows.length + ' more waiting' : rows.length + ' checked in'),
+      canCheckIn: !isRunner,
       emptyQueue: !q && st.queue.length === 0,
       noMatch: !!q && rows.length === 0
     };
-    const up = upNext ? { t: upNext.t, name: upNext.name, ini: this.ini(upNext.name), photo: photo(upNext.name), hasPhoto: !!photo(upNext.name), noPhoto: !photo(upNext.name), zoom: zoomOf(upNext.name, upNext.sid), wait: upNext.wait + ' min', waitColor: waitColor(upNext.wait), waitFg: waitFg(upNext.wait), guest: !!upNext.guest, pkLine: upNext.guest ? 'Packages sorted out at the window' : this.pkLine(upNext), btnLabel: isRunner ? 'Run packages' : 'Serve next', canMove: !isRunner } : {};
+    const up = upNext ? { t: upNext.t, name: upNext.name, ini: this.ini(upNext.name), photo: photo(upNext.name), hasPhoto: !!photo(upNext.name), noPhoto: !photo(upNext.name), zoom: zoomOf(upNext.name, upNext.sid), wait: upNext.wait + ' min', waitColor: waitColor(upNext.wait), waitFg: waitFg(upNext.wait), guest: !!upNext.guest, hasStaged: !!this.stagedLbl(upNext), stagedLbl: this.stagedLbl(upNext), pkLine: upNext.guest ? 'Packages sorted out at the window' : this.pkLine(upNext), btnLabel: isRunner ? 'Run packages' : 'Serve next', canMove: !isRunner } : {};
 
     // ---- serving
     const servRows = [];
@@ -2043,6 +2074,21 @@ class Component extends DCLogic {
       blocked: relItems.length > 0 && !st.relOk,
       toggle: (v) => this.setState({ relOk: !!v }),
       confirm: () => this.release()
+    };
+    // ---- put back (runner): a fully staged student's packages go back on their shelves; the student keeps their place.
+    const pbS = st.sheet === 'putback' ? st.queue.find((x) => x.t === st.pbT) : null;
+    const pbItems = pbS ? pbS.pk.filter((p) => p.staged).map((p) => ({ loc: (p.shelf === 'Floor' ? 'Floor · ' : 'Shelf ' + p.shelf + ' · ') + p.cell, short: p.carrier + ' ••• ' + p.trk.slice(-4) + ' · Staged by ' + p.staged.by + ' · ' + p.staged.at })) : [];
+    const pb = {
+      items: pbItems, ok: st.relOk,
+      head: pbS ? 'Put the ' + this.pkCount(pbItems.length) + ' back on their shelves.' : '',
+      sub: pbS ? pbS.t + ' · ' + pbS.name + ' keeps their place in line.' : '',
+      blocked: !st.relOk,
+      toggle: (v) => this.setState({ relOk: !!v }),
+      confirm: () => {
+        if (!pbS) return;
+        this.setState({ queue: this.state.queue.map((x) => (x.t === pbS.t ? Object.assign({}, x, { pk: x.pk.map((q) => (q.staged ? Object.assign({}, q, { staged: null }) : q)) }) : x)), sheet: null, pbT: null, relOk: false });
+        this.toast(pbS.t + '’s packages are back on their shelves', 'neutral');
+      }
     };
 
     // ---- type a number
@@ -2349,7 +2395,7 @@ class Component extends DCLogic {
     return {
       refs: { pdMain: (el) => { this._pdMain = el; }, step1: (el) => { this._step1 = el; }, queueMain: (el) => { this._queueMain = el; }, serveMain: (el) => { this._serveMain = el; }, step2: (el) => { this._step2 = el; } },
       zoom: { open: !!st.zoom, src: st.zoom && st.zoom.src, name: st.zoom && st.zoom.name, sid: st.zoom && st.zoom.sid, close: () => this.setState({ zoom: null }) },
-      cs, mv, ic, chrome, m: metrics, up, list, serving, done, pd, iv, qTabs, inTabs, mine, cam, sig, rel, ty, toast, proto, kb,
+      cs, mv, ic, chrome, m: metrics, up, list, serving, done, pd, iv, qTabs, inTabs, mine, cam, sig, rel, pb, ty, toast, proto, kb,
       f: {
         home: st.view === 'home', inbound: st.view === 'inbound', inbox: st.inTab === 'inbox', pickup: st.inTab === 'pickup',
         offline: st.offline, resume: !!m && !isServe, pulseCls: st.pulseOn ? 'pulse-a' : '', pulseZ: st.pulseOn && !isServe ? '61' : 'auto', spotlight: !!st.pulseOn && !isServe && !!m, upNext: !!upNext && !!st.where, overview: !searchFocus,
@@ -2363,7 +2409,7 @@ class Component extends DCLogic {
         title: st.printJob && st.printJob.kind === 'receipt' ? 'Send receipt to' : 'Send pick list to',
         printers: ['Back office', 'Window 1', 'Window 2'].map((n, i) => ({ label: n, trailing: st.printer === n ? 'Last used' : '', divider: i < 2, pick: () => (this.state.printJob && this.state.printJob.kind === 'receipt' ? this.sendReceipt(n, this.state.printJob.rec) : this.sendPickList(n)) }))
       },
-      where, guest, sh: { where: st.sheet === 'where', guest: st.sheet === 'guest', printer: st.sheet === 'printer', busy: st.sheet === 'busy' && !!st.busy && !!m, sort: st.sheet === 'sort', checkin: st.sheet === 'checkin', skip: st.sheet === 'skip', release: st.sheet === 'release', type: st.sheet === 'type', claimed: st.sheet === 'claimed' },
+      where, guest, sh: { where: st.sheet === 'where', guest: st.sheet === 'guest', printer: st.sheet === 'printer', busy: st.sheet === 'busy' && !!st.busy && !!m, sort: st.sheet === 'sort', checkin: st.sheet === 'checkin', skip: st.sheet === 'skip', release: st.sheet === 'release', putback: st.sheet === 'putback', type: st.sheet === 'type', claimed: st.sheet === 'claimed' },
       busy: (st.busy && m) ? {
         cur: m.s.t, curName: m.s.name, curFirst: m.s.name.split(' ')[0],
         who: st.busy.s.t + ' · ' + st.busy.s.name, name: st.busy.s.name, first: st.busy.s.name.split(' ')[0],
@@ -2390,7 +2436,8 @@ class Component extends DCLogic {
         onInput: (e) => this.setState({ q: e && e.target ? e.target.value : e }),
         clear: () => this.setState({ q: '' }),
         set: (v) => this.setState({ q: v }),
-        addon: searchFocus ? null : (window.React && U.Button ? window.React.createElement(U.Button, { color: 'secondary', size: 'lg', iconLeading: ic.Scan, onPress: () => { this.kbClose(); if (this.state.mine) { this.serve(); return; } this.setState({ screen: 'cam', camMode: 'serveId', camAlert: null, camFlash: null }); } }, 'Scan ID') : null),
+        // Runner: no Scan ID (it needs a student at the counter). Windows and On foot keep it.
+        addon: searchFocus || st.where === 'runner' ? null : (window.React && U.Button ? window.React.createElement(U.Button, { color: 'secondary', size: 'lg', iconLeading: ic.Scan, onPress: () => { this.kbClose(); if (this.state.mine) { this.serve(); return; } this.setState({ screen: 'cam', camMode: 'serveId', camAlert: null, camFlash: null }); } }, 'Scan ID') : null),
         cancel: () => { this.setState({ q: '' }); this.kbClose(); }
       },
       sort: {

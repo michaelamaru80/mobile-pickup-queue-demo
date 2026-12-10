@@ -226,7 +226,7 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
           <!-- segmented control (iOS style, hand-built from tokens) -->
           <div role="tablist" aria-label="Pickup queue" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; border-radius: 12px; background: rgba(118, 118, 128, 0.12)">
             <sc-for list="{{qTabs}}" as="t" hint-placeholder-count="3">
-              <button type="button" role="tab" class="tab-btn text-sm font-semibold" aria-selected="{{t.sel}}" onClick="{{t.go}}" style="display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border: 0; border-radius: 9px; background: {{t.bg}}; box-shadow: {{t.shadow}}; font-family: inherit; color: {{t.color}}; cursor: pointer">{{t.label}}<span class="text-xs font-medium" style="color: var(--color-text-quaternary); font-variant-numeric: tabular-nums">{{t.count}}</span></button>
+              <button type="button" role="tab" class="tab-btn text-sm font-semibold" aria-selected="{{t.sel}}" onClick="{{t.go}}" style="display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; box-shadow: {{t.shadow}}; font-family: inherit; color: {{t.color}}; cursor: pointer">{{t.label}}<span class="text-xs font-medium" style="color: var(--color-text-quaternary); font-variant-numeric: tabular-nums">{{t.count}}</span></button>
             </sc-for>
           </div>
         </sc-if>
@@ -652,6 +652,7 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
             <span class="text-display-xs font-semibold" style="color: var(--color-text-primary)">{{iv.sender}}</span>
             <span class="text-sm" style="display: flex; align-items: center; gap: 4px; color: var(--color-text-tertiary)"><span style="display: flex; color: var(--color-fg-quaternary)"><x-import component-from-global-scope="UntitledUI.Icons.MarkerPin01" class="size-4" aria-hidden="true"></x-import></span>{{iv.loc}}</span>
           </div>
+          <sc-if value="{{iv.shOn}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; margin-top: 4px; display: flex"><x-import component-from-global-scope="UntitledUI.Badge" type="pill-color" color="warning" size="md">{{iv.sh}}</x-import></span></sc-if>
         </div>
         <!-- Tappable summary cards (white card + outline = tappable), same anatomy as the student app. -->
         <sc-if value="{{iv.hasNotes}}" hint-placeholder-val="{{true}}">
@@ -666,18 +667,27 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
           <span style="flex: 1 1 auto; min-width: 0"><span class="text-md font-semibold" style="display: block; color: var(--color-text-primary)">Activity</span><span class="text-sm" style="display: block; color: var(--color-text-secondary)">{{iv.curLine}}</span><span class="text-sm" style="display: block; margin-top: 4px; color: var(--color-text-tertiary)">{{iv.curMeta}}</span></span>
           <span style="display: flex; color: var(--color-fg-quaternary)"><x-import component-from-global-scope="UntitledUI.Icons.ChevronRight" class="size-5" aria-hidden="true"></x-import></span>
         </button>
-        <!-- Details: open rows; Tracking copies. -->
-        <section style="display: flex; flex-direction: column; margin-top: 8px">
-          <div style="margin: 0 -16px; border-top: 1px solid var(--color-border-secondary)">
-            <sc-for list="{{iv.facts}}" as="d" hint-placeholder-count="4">
-              <button type="button" class="row-btn" onClick="{{d.go}}" disabled="{{d.static}}" style="width: 100%; display: flex; align-items: baseline; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 12px 16px; border: 0; border-top: 1px solid {{d.rule}}; background: none; font: inherit; text-align: left; opacity: 1; color: inherit; cursor: {{d.cursor}}">
-                <span class="text-sm" style="flex: 0 0 112px; color: var(--color-text-tertiary)">{{d.k}}</span>
-                <span class="text-md font-medium" style="flex: 1 1 auto; min-width: 0; color: var(--color-text-primary); overflow-wrap: anywhere">{{d.v}}</span>
+        <!-- Details: the web app's groups (Item first for pickup), open rows; Tracking copies.
+             Item details and Sender details have an edit pencil (the web app has one; the edit flow isn't designed yet). -->
+        <sc-for list="{{iv.groups}}" as="g" hint-placeholder-count="4">
+          <section aria-label="{{g.title}}" style="flex-shrink: 0; display: flex; flex-direction: column; margin-top: 8px">
+            <div style="display: flex; align-items: center; justify-content: space-between; min-height: {{g.labelH}}; margin-bottom: {{g.labelGap}}">
+              <h2 class="text-sm font-semibold" style="margin: 0; color: var(--color-text-tertiary)">{{g.title}}</h2>
+              <sc-if value="{{g.edit}}" hint-placeholder-val="{{false}}">
+                <span style="display: flex; margin-right: -12px"><x-import component-from-global-scope="UntitledUI.Button" color="tertiary" size="lg" icon-leading="{{ic.Edit01}}" aria-label="Edit {{g.lower}}" on-press="{{g.onEdit}}"></x-import></span>
+              </sc-if>
+            </div>
+            <div style="margin: 0 -16px; border-top: 1px solid var(--color-border-secondary)">
+              <sc-for list="{{g.rows}}" as="d" hint-placeholder-count="3">
+                <button type="button" class="row-btn" onClick="{{d.go}}" disabled="{{d.static}}" style="width: 100%; display: flex; align-items: baseline; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 12px 16px; border: 0; border-top: 1px solid {{d.rule}}; background: none; font: inherit; text-align: left; opacity: 1; color: inherit; cursor: {{d.cursor}}">
+                <span class="text-sm" style="flex: 0 0 120px; color: var(--color-text-tertiary)">{{d.k}}</span>
+                <span class="text-md font-medium" style="flex: 1 1 auto; min-width: 0; color: var(--color-text-primary); overflow-wrap: anywhere"><sc-if value="{{d.plain}}" hint-placeholder-val="{{true}}">{{d.v}}</sc-if><sc-if value="{{d.badge}}" hint-placeholder-val="{{false}}"><x-import component-from-global-scope="UntitledUI.Badge" type="pill-color" color="success" size="sm">{{d.v}}</x-import></sc-if></span>
                 <sc-if value="{{d.copy}}" hint-placeholder-val="{{false}}"><span style="align-self: center; display: flex; color: var(--color-fg-quaternary)"><x-import component-from-global-scope="UntitledUI.Icons.Copy01" class="size-4" aria-hidden="true"></x-import></span></sc-if>
               </button>
-            </sc-for>
-          </div>
-        </section>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
         <button type="button" class="row-btn" onClick="{{iv.openPhoto}}" style="margin: -16px -16px 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0; border-top: 1px solid var(--color-border-secondary); border-bottom: 1px solid var(--color-border-secondary); background: none; font: inherit; text-align: left; cursor: pointer">
           <span role="img" aria-label="Package photo" style="position: relative; flex: 0 0 64px; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--color-border-secondary)"><svg viewBox="0 0 120 120" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="display: block"><rect width="120" height="120" fill="#E3E2DE"></rect><rect y="78" width="120" height="42" fill="#D3D3CF"></rect><path d="M22 52 L62 40 L100 52 L60 64 Z" fill="#D2B48A"></path><path d="M22 52 L60 64 L60 96 L22 84 Z" fill="#BE9A6A"></path><path d="M60 64 L100 52 L100 84 L60 96 Z" fill="#AD8A5C"></path><path d="M41 46 L80 58" stroke="#E6CFA6" stroke-width="3"></path><path d="M70 66 L92 60 L92 74 L70 80 Z" fill="#FAFAF7"></path></svg><span style="position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; border-radius: 9999px; background: rgba(255,255,255,0.9); color: var(--color-fg-secondary); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="UntitledUI.Icons.Maximize02" class="size-3" aria-hidden="true"></x-import></span></span>
           <span style="flex: 1 1 auto"><span class="text-md font-medium" style="display: block; color: var(--color-text-primary)">Package photo</span><span class="text-sm" style="display: block; color: var(--color-text-tertiary)">Taken when received · 9:32 AM</span></span>
@@ -822,7 +832,7 @@ button,a,[role=button],[role=tab]{-webkit-tap-highlight-color:transparent}
           <!-- Student · Guest (shared rules: operators can check in a guest, like the kiosk). Same segmented control as the queue tabs. -->
           <div role="tablist" aria-label="Who are you checking in?" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 12px; background: rgba(118, 118, 128, 0.12)">
             <sc-for list="{{ci.modes}}" as="t" hint-placeholder-count="2">
-              <button type="button" role="tab" class="tab-btn text-sm font-semibold" aria-selected="{{t.sel}}" onClick="{{t.go}}" style="display: flex; align-items: center; justify-content: center; height: 38px; border: 0; border-radius: 9px; background: {{t.bg}}; box-shadow: {{t.shadow}}; font-family: inherit; color: {{t.color}}; cursor: pointer">{{t.label}}</button>
+              <button type="button" role="tab" class="tab-btn text-sm font-semibold" aria-selected="{{t.sel}}" onClick="{{t.go}}" style="display: flex; align-items: center; justify-content: center; height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; box-shadow: {{t.shadow}}; font-family: inherit; color: {{t.color}}; cursor: pointer">{{t.label}}</button>
             </sc-for>
           </div>
           <sc-if value="{{ci.isGuest}}" hint-placeholder-val="{{false}}">
@@ -2335,15 +2345,33 @@ class Component extends DCLogic {
       const acts = actRows(E), top = acts.find((x) => x.cls === 'on') || acts[0];
       const close = () => this.setState({ ivSheet: null });
       const copy = () => { try { navigator.clipboard && navigator.clipboard.writeText(t.trk).catch(() => {}); } catch (e) {} this.toast('Tracking number copied', 'neutral'); };
-      const facts = [['Carrier', t.carrier], ['Size', t.size], ['Arrived', 'Oct 18 · 9:32 AM']].concat(t.staged ? [['Staged', (t.staged.by === 'You' ? 'You' : t.staged.by) + ' · ' + t.staged.at + ' · was ' + loc]] : []).concat([ ['Tracking', t.trk.replace(/(.{4})/g, '$1 ').trim()]]).map(([k, v], i) => ({
-        k, v, rule: i ? 'var(--color-border-secondary)' : 'transparent', copy: k === 'Tracking', static: k !== 'Tracking', cursor: k === 'Tracking' ? 'pointer' : 'default', go: k === 'Tracking' ? copy : () => {}
-      }));
+      // Item details groups: same fields and labels as the web app's Item summary › Details (Item first for pickup).
+      // Sample data, made up per item from its size and tracking number.
+      const isEnv = /envelope/i.test(t.size), isMailer = /mailer/i.test(t.size);
+      const itemType = isEnv ? 'Envelope' : isMailer ? 'Padded mailer' : 'Box';
+      const DIMS = { 'Small box': '8x6x4 in.', 'Medium box': '12x10x8 in.', 'Large box': '18x14x12 in.', 'Large envelope': '15x12 in.', 'Envelope': '12x9 in.', 'Padded mailer': '13x10 in.' };
+      const LBS = { 'Small box': '2 lbs', 'Medium box': '4 lbs', 'Large box': '9 lbs', 'Large envelope': '0.5 lbs', 'Envelope': '0.5 lbs', 'Padded mailer': '0.8 lbs' };
+      const ADDR = { 'Patagonia': 'Reno, NV 89523', 'Amazon': 'Not available', 'Target': 'Minneapolis, MN 55403', 'Apple': 'Elk Grove, CA 95758', 'Warby Parker': 'New York, NY 10013', 'Chewy': 'Dania Beach, FL 33004', 'Best Buy': 'Richfield, MN 55423', 'Etsy': 'Not available' };
+      const sh = hasNotes ? 'Fragile' : 'No exceptions';
+      const rName = t.owner || ivBase.name;
+      const rEmail = rName.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '.') + '@hollis.edu';
+      const rPhone = '+1617555' + String(1000 + (h * 37) % 9000);
+      const row = (k, v, i, more) => Object.assign({ k, v, rule: i ? 'var(--color-border-secondary)' : 'transparent', copy: false, static: true, cursor: 'default', go: () => {}, plain: true, badge: false }, more || {});
+      const grp = (title, edit, rows) => ({ title, lower: title.toLowerCase(), edit, labelH: edit ? '44px' : 'auto', labelGap: edit ? '0' : '8px', onEdit: () => this.dead(), rows: rows.map((r, i) => row(r[0], r[1], i, r[2])) });
+      const groups = [
+        grp('Item details', true, [['Carrier', t.carrier], ['Item type', itemType], ['Special handling', sh], ['Dimensions', DIMS[t.size] || 'Not available'], ['Weight', LBS[t.size] || 'Not available'], ['Arrived', 'Oct 18 · 9:32 AM']]
+          .concat(t.staged ? [['Staged', (t.staged.by === 'You' ? 'You' : t.staged.by) + ' · ' + t.staged.at + ' · was ' + loc]] : [])
+          .concat([['Tracking', t.trk.replace(/(.{4})/g, '$1 ').trim(), { copy: true, static: false, cursor: 'pointer', go: copy }]])),
+        grp('Sender details', true, [['Sender name', sender], ['Sender address', ADDR[sender] || 'Not available']]),
+        grp('Recipient details', false, [['Recipient', rName], ['Recipient email', rEmail], ['Recipient phone', rPhone]]),
+        grp('Delivery details', false, [['Scheduled delivery', 'Oct 18'], ['Service point', '3110'], ['SLA', 'Oct 25', { plain: false, badge: true }]])
+      ];
       iv = {
         on: true, context: ivBase.t + ' · ' + ivBase.name, backLabel: S.src === 'pd' ? 'Back to Pickup details' : 'Back to the pickup',
         back: () => this.setState({ iv: null, ivSheet: null }),
         sender, loc, hasNotes, noteText: NOTES[1].text, noteMeta: 'Oct 18, 9:50 AM · 2 notes', chat: NOTES,
         curLine: top.title, curMeta: top.meta.split(' · ').slice(0, 2).join(' · ') + ' · ' + acts.length + ' updates',
-        acts, facts,
+        acts, groups, sh, shOn: sh !== 'No exceptions',
         openNotes: () => this.setState({ ivSheet: 'notes' }), openActivity: () => this.setState({ ivSheet: 'act' }), closeSheet: close,
         notesOpen: st.ivSheet === 'notes', actOpen: st.ivSheet === 'act',
         openPhoto: () => this.setState({ ivPhoto: true }), closePhoto: () => this.setState({ ivPhoto: false }), photoOpen: !!st.ivPhoto
